@@ -23,14 +23,11 @@ typedef enum {
     PAIR_EXIT, DIRECT, ANSWER, PLATFORM, TICKET, NOTE, SHUTTER
 } Scene;
 typedef struct { int returned, rejected, held; } Totals;
-typedef enum { NO_PREVIEW, PREVIEW_LISTEN, PREVIEW_DIRECT, PREVIEW_HOLD } Preview;
 typedef enum { START, SKIP, MUTE, NEXT, TALK, BACK, OPEN, LOOK, PIN,
                CARDS, RECALL, FILES, READ, ATTACH, QUOTE, LEDGER, ASSIGN,
-               SWAP, CHECK, SEAL, CONTINUE, LISTEN, LEAVE, REPLAY, COMPARE_ITEM, DETAIL,
-               PREVIEW, QUICK_CLOSE } Action;
+               SWAP, CHECK, SEAL, CONTINUE, LISTEN, LEAVE, REPLAY, COMPARE_ITEM, DETAIL } Action;
 typedef struct {
     Page page;
-    Preview preview;
     int arrived, guest, line, item, view, paper, review, detail;
     Scene ending;
     double elapsed;

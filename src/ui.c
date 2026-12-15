@@ -39,13 +39,15 @@ static void panel(int x,int y,int w,int h) {
     rect(x+4,y+4,w-8,h-8,DARK);
     for (int n=0;n<4;n++) rect(x+(n%2?w-10:7),y+(n/2?h-10:7),3,3,LINE);
 }
+static V texture(const char *path) {
+    return CALL(singleton("ResourceLoader"),"load",string(fmt("res://assets/%s.png",path)));
+}
 static V image(const char *path,int x,int y,int w,int h) {
     V t=control("TextureRect",x,y,w,h);
     CALL(t,"set_expand_mode",integer(1));
     CALL(t,"set_stretch_mode",integer(0));
     CALL(t,"set_texture_filter",integer(1));
-    V res=CALL(singleton("ResourceLoader"),"load",string(fmt("res://assets/%s.png",path)));
-    CALL(t,"set_texture",res);
+    CALL(t,"set_texture",texture(path));
     return t;
 }
 static void portrait(int id,int x,int baseline,int height) {
@@ -57,6 +59,8 @@ static void prop(int i,int view,int x,int y,int size) {
     const char *file=(view==1 || view==2) ? p->detail[view-1] : "closed";
     image(fmt("props/%s/%s",p->folder,file),x,y,size,size);
 }
+// Font handles, like canvas, live only for the current draw pass.
+static V station_type,lettering;
 static void font(V c,int size,uint32_t tint) {
     CALL(c,"add_theme_font_size_override",string("font_size"),integer(size));
     CALL(c,"add_theme_color_override",string("font_color"),color(tint));
@@ -64,6 +68,8 @@ static void font(V c,int size,uint32_t tint) {
 static void label(int x,int y,int w,int h,int size,uint32_t tint,const char *s,bool center) {
     V c=control("Label",x,y,w,h);
     font(c,size,tint);
+    if (size>=20 || tint==INK)
+        CALL(c,"add_theme_font_override",string("font"),size>=60?lettering:station_type);
     CALL(c,"set_horizontal_alignment",integer(center));
     CALL(c,"set_vertical_alignment",integer(1));
     CALL(c,"set_autowrap_mode",integer(3));
@@ -114,8 +120,9 @@ static void tabletop(const Game *g,bool interactive) {
         prop(i,0,x+18,547,148);
         if (interactive || g->page==INTRO) {
             if (g->tag[i]) {
-                rect(x+126,562,38,29,0xe1c28eff);
-                mid(x+126,562,38,29,16,INK,fmt("%d",20+i));
+                bool changed=g->tag[i]!=20+i;
+                rect(x+122,560,44,32,changed?SAGE:0xe1c28eff);
+                mid(x+122,560,44,32,19,INK,fmt("%d",g->tag[i]));
             }
             if (!interactive) continue;
             rect(x+7,691,160,34,0x181616e6);
@@ -129,19 +136,19 @@ static void title(const Game *g) {
     tabletop(g,false);
     rect(0,0,1344,756,0x07111645);
     rect(298,93,748,414,0x0d141a60);
-    rect(474,166,98,2,LINE); rect(772,166,98,2,LINE);
+    rect(474,166,78,2,LINE); rect(792,166,78,2,LINE);
     mid(492,147,360,40,20,GOLD,"白 沙 站　／　一 夜 版");
-    mid(274,193,800,100,76,0x17100aff,"午夜失物招領");
-    mid(272,188,800,100,76,MILK,"午夜失物招領");
+    mid(274,193,800,100,88,0x17100aff,"午夜失物招領");
+    mid(272,188,800,100,88,MILK,"午夜失物招領");
     mid(312,303,720,40,25,GOLD,"最 後 一 次 叫 號");
-    button(547,368,250,59,"開 始 值 班",START,0,PRIMARY);
-    button(547,439,250,47,"結 局 試 玩",PREVIEW,PREVIEW_LISTEN,NORMAL);
+    button(547,389,250,59,"開 始 值 班",START,0,PRIMARY);
     mid(222,696,900,38,19,MILK,"末班車已經開走。午夜以前，還有十八個人在等。");
 }
-static void dialogue(const char *speaker,const char *words) {
-    image("ui/dialogue_box",292,365,760,174);
-    left(328,382,693,37,20,0x78432bff,speaker);
-    left(328,419,686,100,22,INK,words);
+static void dialogue_text(int y,const char *speaker,const char *words) {
+    rect(322,y+20,5,18,0x89432bff);
+    left(338,y+10,680,36,20,0x78432bff,speaker);
+    rect(322,y+47,698,1,0x82563468);
+    left(322,y+48,700,66,22,INK,words);
 }
 #include "opening.inc"
 
@@ -153,7 +160,7 @@ static void desk(const Game *g,Screen *s) {
     window_guests(g,s);
     V base=canvas;
     s->dialog=group();
-    dialogue(fmt("%02d 號　%s　／　%s",g->guest,v->name,props[i].name),v->answer[g->line]);
+    dialogue_text(415,fmt("%02d 號　%s　／　%s",g->guest,v->name,props[i].name),v->answer[g->line]);
     int need=missing_evidence(g);
     for (int k=0;k<3;k++) {
         if (k==2 && need) {
@@ -194,7 +201,7 @@ static const char *claim(const Game *g,int i) {
 static void inspect(const Game *g) {
     int i=g->item,k=g->view;
     const Prop *p=props+i;
-    overlay(p->name,g->tag[i]?"試換只記一對號牌，選原號可還原。試掛只做筆記，最後依領物單判定。":
+    overlay(p->name,g->tag[i]?"一次只能對調一對號牌。選回原號即可還原，換另一對會取代前一次調整。":
         "每件失物可釘選一項特徵和一份紀錄。查看細節後，可以回窗口向來客出示。",
         g->inspecting_comparison?"回到比對":"回到窗口");
     rect(153,211,374,374,0x0b1213ff);
@@ -207,7 +214,7 @@ static void inspect(const Game *g) {
     if (k && !(i==RECORDER && k==3))
         button(560,375,200,45,g->pin[i]==k?"取消釘選":"釘選此特徵",PIN,0,PRIMARY);
     if (g->tag[i]) {
-        left(560,435,239,48,19,GOLD,fmt("原掛 %d　試換號牌",20+i));
+        left(560,435,239,48,19,GOLD,fmt("現掛 %d 號　原號 %d",g->tag[i],20+i));
         for (int j=21;j<=23;j++)
             button(805+(j-21)*85,435,72,46,fmt("%d",j),SWAP,j,g->tag[i]==j?SELECTED:NORMAL);
     }
@@ -245,7 +252,7 @@ static void papers(const Game *g) {
                g->source[i]==g->paper+1?SELECTED:NORMAL);
 }
 static void form(const Game *g) {
-    overlay("領物單","點「比對」看三人的說法。選號碼暫記物主，沒選就會轉送。物品旁的數字是試掛號牌。","回到窗口");
+    overlay("領物單","點「比對」看三人的說法。選號碼暫記物主，沒選就會轉送。物品旁的數字是目前的號牌。","回到窗口");
     for (int i=0;i<COUNT;i++) {
         int y=202+i*65;
         button(155,y,168,47,g->tag[i]?fmt("%s · %d",props[i].name,g->tag[i]):props[i].name,OPEN,i,NORMAL);
@@ -288,7 +295,7 @@ static void compare_claims(const Game *g) {
     }
     button(1034,175,180,48,"檢查失物",OPEN,i,NORMAL);
     if (g->tag[i]) left(719,221,445,31,17,GOLD,
-        fmt("桌上掛 %d 號　／　試掛 %d 號",20+i,g->tag[i]));
+        fmt("現掛 %d 號　／　原號 %d",g->tag[i],20+i));
     int col=0;
     for (int id=1;id<=18;id++) if (visitors[id].item==i) {
         int x=123+370*col++;
@@ -311,37 +318,7 @@ static void compare_claims(const Game *g) {
     left(131,635,842,49,19,SAGE,fmt("目前選擇　%s　　　所附紀錄　%s",claim(g,i),source(g->source[i])));
     button(1033,635,180,46,"暫留轉送",ASSIGN,-i-1,g->claim[i]?NORMAL:SELECTED);
 }
-static void preview_form(const Game *g) {
-    static const char *const routes[]={"一起聽錄音","照單交還","暫留轉送"};
-    static const char *const hints[]={
-        "交還錄音機後，請兩位來客回到窗口，一起聽那段錄音。",
-        "將錄音機交給物主，讓他自己去找另一位來客。",
-        "把錄音機留在站裡，交由總站接手查證。"
-    };
-    panel(202,61,940,634);
-    left(254,94,560,52,31,GOLD,"結案單　／　結局試玩");
-    button(942,98,148,44,"回到標題",BACK,0,NORMAL);
-    for (int i=0;i<3;i++) {
-        Preview route=PREVIEW_LISTEN+i;
-        button(254+i*284,173,268,54,routes[i],PREVIEW,route,g->preview==route?SELECTED:NORMAL);
-    }
-    mid(254,242,836,45,21,SAGE,hints[g->preview-PREVIEW_LISTEN]);
-    rect(254,300,836,1,LINE);
-    rect(672,322,1,219,LINE);
-    for (int i=0;i<COUNT;i++) {
-        int x=262+432*(i%2),y=316+77*(i/2);
-        prop(i,0,x,y,74);
-        left(x+90,y,161,74,21,MILK,props[i].name);
-        mid(x+253,y,128,74,21,i==RECORDER?GOLD:SAGE,claim(g,i));
-    }
-    rect(254,563,836,1,LINE);
-    int held=totals(g).held;
-    left(254,599,364,56,19,MILK,fmt("交還 %d 件　／　暫留 %d 件",COUNT-held,held));
-    button(640,599,197,56,"逐件複核",SEAL,0,NORMAL);
-    button(855,599,235,56,"直接看尾聲",QUICK_CLOSE,0,PRIMARY);
-}
 static void confirm(const Game *g) {
-    if (g->preview) { preview_form(g); return; }
     int held=0;
     for (int i=0;i<COUNT;i++) held+=!g->claim[i];
     panel(308,206,728,344);
@@ -375,6 +352,8 @@ static void results(const Game *g) {
 
 void draw(const Game *g,V layer,Screen *s,bool muted) {
     canvas=layer;
+    station_type=CALL(singleton("ResourceLoader"),"load",string("res://assets/station_type.tres"));
+    lettering=CALL(singleton("ResourceLoader"),"load",string("res://assets/lettering.tres"));
     if (g->page==INTRO) s->stage=group();
     station(g);
     switch (g->page) {
@@ -386,7 +365,7 @@ void draw(const Game *g,V layer,Screen *s,bool muted) {
         tabletop(g,false);
         window_guests(g,s);
         s->dialog=group();
-        dialogue("06 號　／　收到校時存根","我剛去對過鐘。這張存根本來要夾進交班簿，你先拿去看看。候車室那座鐘，走得有點慢。");
+        dialogue_text(415,"06 號　／　收到校時存根","我剛去對過鐘。這張存根本來要夾進交班簿，你先拿去看看。候車室那座鐘，走得有點慢。");
         button(506,595,332,56,"收進文件，繼續登記",BACK,0,PRIMARY);
         break;
     case INSPECT: inspect(g); break;
@@ -406,7 +385,5 @@ void draw(const Game *g,V layer,Screen *s,bool muted) {
     }
     canvas=layer;
     if (g->page==LIGHTS_OUT) return;
-    if (g->preview && g->page!=CONFIRM)
-        button(24,15,134,40,"重選結局",PREVIEW,g->preview,NORMAL);
     s->mute=object(button(1210,15,110,36,muted?"音效　關":"音效　開",MUTE,0,NORMAL));
 }

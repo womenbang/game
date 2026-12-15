@@ -41,6 +41,29 @@ static Game register_all(void) {
     assert(g.arrived==18);
     return g;
 }
+static void tags(void) {
+    Game g={0};
+    play(&g,START,0);
+    advance_intro(&g,40);
+    for (int item=CAMERA;item<=LUNCHBOX;item++) {
+        for (int other=CAMERA;other<=LUNCHBOX;other++) {
+            if (item==other) continue;
+            play(&g,OPEN,item);
+            play(&g,SWAP,20+other);
+            play(&g,BACK,0);
+            assert(g.page==DESK && g.tag[item]==20+other && g.tag[other]==20+item);
+            int third=CAMERA+RECORDER+LUNCHBOX-item-other;
+            play(&g,OPEN,third);
+            play(&g,SWAP,20+third);
+            assert(g.tag[item]==20+other && g.tag[other]==20+item && g.tag[third]==20+third);
+            play(&g,BACK,0);
+            play(&g,OPEN,other);
+            play(&g,SWAP,20+other);
+            play(&g,BACK,0);
+            for (int j=CAMERA;j<=LUNCHBOX;j++) assert(g.tag[j]==20+j);
+        }
+    }
+}
 static void notes(void) {
     Game g=register_all();
     for (int id=1;id<=18;id++) {
@@ -158,58 +181,12 @@ static void endings(void) {
         assert(g.page==TITLE && g.arrived==0 && !g.claim[RECORDER]);
     }
 }
-static void previews(void) {
-    Game g={0};
-    play(&g,PREVIEW,PREVIEW_HOLD+1);
-    assert(g.page==TITLE);
-    for (Preview p=PREVIEW_LISTEN;p<=PREVIEW_HOLD;p++) {
-        play(&g,PREVIEW,p);
-        assert(g.page==CONFIRM && g.preview==p && g.arrived==18);
-        assert(g.review==0 && g.elapsed==0 && totals(&g).held==(p==PREVIEW_HOLD));
-        assert(totals(&g).rejected==0);
-        Game full=g;
-        play(&full,SEAL,0);
-        for (int i=0;i<COUNT;i++) {
-            assert(full.page==RESULTS && full.review==i);
-            play(&full,CONTINUE,0);
-        }
-        play(&g,QUICK_CLOSE,0);
-        assert(g.page==ENDING && g.ending==HANDOFF && full.ending==g.ending && full.page==g.page);
-        advance_ending(&g,2);
-        play(&g,CONTINUE,0);
-        if (p==PREVIEW_HOLD) {
-            assert(g.ending==TICKET);
-            continue;
-        }
-        advance_ending(&g,2);
-        play(&g,p==PREVIEW_LISTEN?LEAVE:LISTEN,0);
-        assert(g.ending==CHOICE);
-        play(&g,p==PREVIEW_LISTEN?LISTEN:LEAVE,0);
-        assert(g.ending==(p==PREVIEW_LISTEN?TOGETHER:DIRECT));
-        if (p==PREVIEW_LISTEN) {
-            for (int i=0;i<2;i++) {
-                advance_ending(&g,2);
-                play(&g,CONTINUE,0);
-            }
-            assert(g.ending==PLAYBACK && waiting_for_scene(&g));
-        }
-    }
-    play(&g,PREVIEW,PREVIEW_LISTEN);
-    play(&g,BACK,0);
-    assert(g.page==TITLE && !g.preview && !g.arrived && !g.claim[RECORDER]);
-    g=register_all();
-    play(&g,LEDGER,0);
-    play(&g,CHECK,0);
-    play(&g,PREVIEW,PREVIEW_DIRECT);
-    play(&g,QUICK_CLOSE,0);
-    assert(g.page==CONFIRM && !g.preview && !g.claim[RECORDER]);
-}
 int main(void) {
     assert(!*tape_caption(.27) && *tape_caption(.28) && !*tape_caption(2.65));
     assert(*tape_caption(3.35) && !*tape_caption(6.05));
     assert(*tape_caption(7.10) && !*tape_caption(8.05));
+    tags();
     notes();
     endings();
-    previews();
-    puts("PASS: arrivals, callbacks, clues, tags, 18 claims, 4 closing scenarios, 3 previews");
+    puts("PASS: arrivals, callbacks, clues, tags, 18 claims, 4 closing scenarios");
 }

@@ -18,14 +18,20 @@ static void window_clip(void) {
     canvas=control("Control",298,93,748,414);
     CALL(canvas,"set_clip_contents",boolean(true));
 }
+// The original 384 x 448 portraits have different transparent margins above the hair or hat.
+static int guest_y(int id) {
+    static const int margin[]={0,103,100,101,105,98,113,82,95,93,89,94,84,71,83,99,95,85,107};
+    return 28-margin[id];
+}
 static void window_guests(const Game *g,Screen *s) {
     V base=canvas;
     window_clip();
     if (s->entering && s->previous)
-        s->departing=object(image(fmt("visitors/visitor_%02d",s->previous),168,-58,412,481));
-    V visitor=image(fmt("visitors/visitor_%02d",g->guest),168,-58,412,481);
+        s->departing=object(image(fmt("visitors/visitor_%02d",s->previous),182,guest_y(s->previous),384,448));
+    V visitor=image(fmt("visitors/visitor_%02d",g->guest),182,guest_y(g->guest),384,448);
     if (s->entering) s->arriving=object(visitor);
     canvas=base;
+    image("ui/dialogue_box",292,415,760,128);
 }
 static void station(const Game *g) {
     image("backgrounds/station_counter",0,0,1344,756);
@@ -53,16 +59,8 @@ static void station(const Game *g) {
     }
     rect(36,570,78,5,0xffebafff);
     for (int j=1;j<=10;j++) rect(36-3*j,575+5*j,78+6*j,5,0xffba4800u+(11-j)*3);
-    rect(1217,571,96,113,0x231b15ff);
-    rect(1221,574,87,104,0xe3c898ff);
-    rect(1217,570,88,104,0x664435ff);
-    rect(1222,570,6,104,0x3e2c22ff);
-    for (int j=0;j<4;j++) rect(1209,578+26*j,20,5,LINE);
-    rect(1234,586,65,31,0xe3c898ff);
-    mid(1234,586,65,31,16,INK,"登記簿");
     if (g->page==INTRO || g->page>=ENDING) return;
-    rect(890,104,143,41,0x263b33f3);
-    mid(890,104,143,41,19,MILK,"營 業 中");
+    image("finale/ending/sign_open",867,92,173,70);
 }
 static void intro(const Game *g,Screen *s,V layer) {
     V stage=canvas;
@@ -78,9 +76,8 @@ static void intro(const Game *g,Screen *s,V layer) {
     rect(326,207,140,2,0x92442aff);
     canvas=stage;
     s->sign=group();
-    rect(0,0,143,41,0x263b33ff);
-    mid(0,0,143,41,19,MILK,"營 業 中");
-    CALL(canvas,"set_pivot_offset",vector(71,20));
+    image("finale/ending/sign_open",0,0,173,70);
+    CALL(canvas,"set_pivot_offset",vector(86,35));
     canvas=stage;
     s->clock=group();
     panel(34,67,176,136);
@@ -100,15 +97,7 @@ static void intro(const Game *g,Screen *s,V layer) {
     canvas=stage;
     tabletop(g,false);
     s->box=group();
-    rect(0,0,172,104,0x513524ff);
-    rect(4,4,164,30,0x2c2019ff);
-    rect(4,36,164,65,0x996a42ff);
-    rect(10,38,13,61,0xad8057ff);
-    rect(143,38,13,61,0xad8057ff);
-    rect(4,94,164,7,0x7e5639ff);
-    rect(0,32,172,7,0xc39261ff);
-    rect(39,51,98,37,0xe7c996ff);
-    mid(39,51,98,37,19,INK,"轉 送 箱");
+    image("finale/ending/transfer_carton",0,-12,172,122);
     canvas=stage;
     s->sheet=group();
     rect(0,0,618,68,0x453125ff);
@@ -186,7 +175,7 @@ static void cinematic(const Game *g,Screen *s) {
         move(s->clerk[j],182+590*(1-enter-exit),-34+fabs(sin(16*(enter+exit)))*5);
     }
     opacity(s->notice,1-ramp(t,23,25));
-    move(s->sign,890,104+26*(1-ramp(t,23.9,24.4)));
+    move(s->sign,867,92+26*(1-ramp(t,23.9,24.4)));
     CALL(node(s->sign),"set_rotation",number(-.09*(1-ramp(t,23.8,24.45))));
     CALL(node(s->sign),"set_scale",vector(1,fmax(.04,fabs(1-2*ramp(t,23.8,24.45)))));
     double hand=ramp(t,6.42,7.62);
@@ -221,8 +210,8 @@ void animate(const Game *g,Screen *s) {
     if (!s->entering) return;
     double leave=ramp(t,0,.78),enter=ramp(t,s->previous?.46:0,1.39);
     if (s->departing)
-        move(s->departing,168-585*leave,-58+6*fabs(sin(leave*10)));
-    move(s->arriving,168+585*(1-enter),-58+6*fabs(sin(enter*10)));
+        move(s->departing,182-585*leave,guest_y(s->previous)+6*fabs(sin(leave*10)));
+    move(s->arriving,182+585*(1-enter),guest_y(g->guest)+6*fabs(sin(enter*10)));
     opacity(s->dialog,ramp(t,.83,1.38));
     move(s->dialog,0,10*(1-ramp(t,.83,1.38)));
 }

@@ -39,7 +39,7 @@ try {
             Invoke-Checked $Godot @('--headless','--import','--quiet')
             $oldRoute = $env:MIDNIGHT_TEST_ROUTE
             try {
-                foreach ($route in 0..4) {
+                foreach ($route in 0..3) {
                     $env:MIDNIGHT_TEST_ROUTE = "$route"
                     $log = & $Godot --headless --quit-after 500 2>&1
                     $log | Out-Host

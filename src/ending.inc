@@ -7,21 +7,6 @@ static void *actor(V window,int id,int x) {
     canvas=window;
     return object(image(fmt("visitors/visitor_%02d",id),x,-34,384,448));
 }
-static void transfer_box(void) {
-    rect(0,0,208,110,0x482f21ff);
-    rect(5,6,198,36,0x251d18ff);
-    rect(4,41,200,64,0xa57043ff);
-    rect(0,35,208,9,0xd09c65ff);
-    rect(42,53,124,39,0xf1d8a5ff);
-    mid(42,53,124,39,20,INK,"移交總站");
-}
-static void slip(const char *title) {
-    rect(4,6,200,77,0x100d0ab0);
-    rect(0,0,200,77,0xe8d1a3ff);
-    mid(0,5,200,39,20,INK,title);
-    rect(23,49,154,2,LINE);
-    rect(23,60,121,2,LINE);
-}
 static void *caption_bar(V base,Screen *s) {
     void *bar=layer_in(base);
     rect(335,624,674,72,0x0d1115eb);
@@ -57,62 +42,62 @@ static void report_details(const Game *g,int i) {
     }
     button(557,525,230,53,"回到結算單",DETAIL,-1,PRIMARY);
 }
+static void close_button(void) {
+    V b=button(646,580,150,45,"收 班",REPLAY,0,NORMAL);
+    const char *states[]={"normal","hover","pressed"};
+    for (int i=0;i<3;i++) {
+        V box=make("StyleBoxTexture");
+        CALL(box,"set_texture",texture(fmt("finale/ui/close_button_%s",states[i])));
+        CALL(b,"add_theme_stylebox_override",string(states[i]),box);
+    }
+}
 static void report(const Game *g,Screen *s,V base) {
-    const uint32_t paper=0xe6cfa4ff, rust=0x783826ff, green=0x285147ff;
+    const uint32_t rust=0x783826ff, green=0x285147ff, brown=0x694724ff;
     Totals n=totals(g);
     s->sheet=layer_in(base);
     V sheet=canvas;
-    rect(8,9,856,633,0x0b0806ad);
-    rect(0,0,856,633,0x61452bff);
-    rect(4,4,848,625,paper);
-    rect(14,14,828,605,LINE);
-    rect(16,16,824,601,paper);
-    left(55,31,390,61,36,INK,"今晚的失物");
-    mid(592,41,200,38,20,green,"白沙站　00:00");
-    rect(52,101,750,3,INK);
+    image("finale/ui/results_paper",0,0,840,650);
+    image("finale/ui/results_rules",0,0,840,650);
+    left(45,29,390,31,17,INK,"白沙站　00:00");
+    left(43,57,600,60,36,INK,"今晚的失物");
     s->totals=layer_in(sheet);
-    mid(49,111,756,55,21,rust,fmt("已交還 %d 件　　 核對後退件 %d 件　　 暫留轉送 %d 件",
-        n.returned,n.rejected,n.held));
+    left(45,124,242,41,23,green,fmt("已交還 %d 件",n.returned));
+    left(313,124,236,41,23,rust,fmt("核對後退件 %d 件",n.rejected));
+    left(575,124,220,41,23,brown,fmt("暫留轉送 %d 件",n.held));
     s->rows=layer_in(sheet);
     static const int order[]={UMBRELLA,CAMERA,LUNCHBOX,RECORDER,KEYS,SCARF};
     for (int j=0;j<COUNT;j++) {
-        int i=order[j],id=g->claim[i],y=173+j*60;
-        rect(52,y-3,750,1,LINE);
-        prop(i,0,53,y,54);
-        left(124,y,167,54,21,INK,props[i].name);
-        left(291,y,342,54,20,matched(g,i)?green:rust,!id?"暫留轉送總站":
-             matched(g,i)?fmt("已交還給 %02d 號",id):fmt("%02d 號認領，複核後退件",id));
-        if (g->detail<0 && g->page==SUMMARY)
-            button(645,y+8,154,38,!id?"查看交接單":matched(g,i)?"查看線索":"查看複核",DETAIL,i,NORMAL);
+        int i=order[j],id=g->claim[i],y=191+j*53;
+        bool returned=matched(g,i);
+        const char *state=!id?"held":returned?"returned":"rejected";
+        image(fmt("finale/ui/item_icons/%s",props[i].folder),44,y-4,43,43);
+        left(103,y-5,206,39,21,INK,props[i].name);
+        image(fmt("finale/ui/status_%s",state),325,y-2,29,29);
+        left(365,y-5,300,39,20,INK,!id?"暫留轉送總站":
+             returned?fmt("已交還給 %02d 號",id):fmt("%02d 號認領，複核後退件",id));
+        if (g->detail<0 && g->page==SUMMARY) {
+            rect(692,y+28,87,1,LINE);
+            V link=button(675,y-6,120,42,!id?"查看交接單":returned?"查看線索":"查看複核",DETAIL,i,CLEAR);
+            CALL(link,"add_theme_color_override",string("font_color"),color(brown));
+        }
     }
-    rect(52,532,750,2,INK);
-    left(57,543,380,57,21,INK,fmt("移交總站 %d 件",n.held+n.rejected));
-    if (g->detail<0 && g->page==SUMMARY)
-        button(616,548,183,48,"收 班",REPLAY,0,PRIMARY);
+    left(45,577,380,49,21,INK,fmt("移交總站 %d 件",n.held+n.rejected));
+    if (g->detail<0 && g->page==SUMMARY) close_button();
     canvas=base;
     if (g->detail>=0) {
         rect(0,0,1344,756,0x080e13af);
         report_details(g,g->detail);
     }
 }
-static void *platform_light(bool near_lamp) {
-    V cover=control("ColorRect",298,93,748,414);
-    V material=make("ShaderMaterial");
-    CALL(material,"set_shader",CALL(singleton("ResourceLoader"),"load",string("res://assets/lamps.gdshader")));
-    CALL(material,"set_shader_parameter",string("near_lamp"),boolean(near_lamp));
-    CALL(cover,"set_material",material);
-    return object(cover);
-}
 static void closing(const Game *g,Screen *s,V base) {
-    s->far_light=platform_light(false);
-    s->near_light=platform_light(true);
-    s->book=layer_in(base);
-    rect(0,0,88,104,0xe3c898ff);
-    for (int j=0;j<6;j++) rect(10,15+13*j,66,1,LINE);
-    move(s->book,1129,570);
-    CALL(canvas,"set_pivot_offset",vector(88,0));
+    s->far_light=object(image("finale/lighting/platform_far_off",0,0,1344,756));
+    s->near_light=object(image("finale/lighting/platform_near_off",0,0,1344,756));
+    s->book=object(image("finale/ending/ledger_open",515,580,314,177));
+    s->closed_book=object(image("finale/ending/ledger_closed",515,580,314,177));
+    CALL(node(s->book),"set_pivot_offset",vector(157,90));
     report(g,s,base);
     if (g->page==LIGHTS_OUT) {
+        s->lamp_off=object(image("finale/lighting/desk_lamp_off",0,0,1344,756));
         s->dark=layer_in(base);
         rect(0,0,1344,756,0x000000ff);
         s->station=layer_in(base);
@@ -131,10 +116,10 @@ static void finale(const Game *g,Screen *s) {
             if (box) s->clerk[1]=object(image("staff/shift_clerk_box",182,-34,384,448));
             if (e==HANDOFF) {
                 s->sheet=layer_in(base);
-                slip("最後一張複核單");
+                image("finale/ending/verification_form",0,0,195,130);
                 if (box) {
                     s->box=layer_in(base);
-                    transfer_box();
+                    image("finale/ending/transfer_carton",0,0,206,146);
                 }
             }
         }
@@ -144,30 +129,27 @@ static void finale(const Game *g,Screen *s) {
         if (e==PLATFORM) {
             canvas=window;
             s->right_guest=actor(window,18,368);
-            s->left_guest=object(image("visitors/visitor_13",440,165,133,155));
-            s->arriving=object(image("visitors/visitor_18",625,165,133,155));
-            rect(400,317,348,97,0x101820ff);
-            rect(399,317,349,4,LINE);
+            // The window sill masks the lower edge of the distant portraits.
+            s->left_guest=object(image("visitors/visitor_13",238,223,168,196));
+            s->arriving=object(image("visitors/visitor_18",748,223,168,196));
             s->ticket=layer_in(window);
-            rect(0,0,45,15,0xe2c698ff);
+            image("finale/ending/train_ticket",0,0,47,26);
             s->recorder=layer_in(window);
             prop(RECORDER,0,0,0,55);
         }
         if (e==NOTE || e==TICKET) {
             s->ticket=layer_in(base);
-            rect(0,0,177,66,0xdcc093ff);
-            mid(3,4,171,39,19,INK,"白沙站　末班車");
-            rect(15,49,144,3,LINE);
+            image("finale/ending/train_ticket",0,0,144,81);
             s->box=layer_in(base);
-            transfer_box();
-            move(s->box,893,581);
-            prop(RECORDER,0,201,-21,111);
+            image("finale/ending/transfer_carton",0,0,216,153);
+            move(s->box,817,354);
+            prop(RECORDER,0,146,54,125);
             if (e==NOTE) {
                 s->note=layer_in(base);
-                rect(0,0,246,62,0xf9e8aaff);
-                mid(0,0,246,62,19,INK,"錄音開頭是三聲鐘");
+                image("finale/ending/transfer_note_blank",0,0,280,149);
+                s->written_note=object(image("finale/ending/transfer_note_written",0,0,280,149));
                 s->dialog=caption_bar(base,s);
-                move(s->dialog,-145,20);
+                move(s->dialog,0,20);
             }
         }
         if (e>=TOGETHER && e<=DIRECT) {
@@ -175,7 +157,7 @@ static void finale(const Game *g,Screen *s) {
             prop(RECORDER,0,0,0,153);
             if (e==PLAYBACK) {
                 s->glint=layer_in(canvas);
-                rect(55,46,38,4,0xffeda1cf);
+                image("finale/ending/recorder_window_glint",53,43,48,16);
                 s->dialog=caption_bar(base,s);
             }
         }
@@ -198,27 +180,19 @@ static void finale(const Game *g,Screen *s) {
         }
         if (words) {
             s->dialog=layer_in(base);
-            image("ui/dialogue_box",283,518,751,149);
-            left(318,533,648,34,19,0x78432bff,speaker);
-            left(318,568,680,78,22,INK,words);
-            if (e==CHOICE && g->preview) {
-                bool listen=g->preview==PREVIEW_LISTEN;
-                button(532,677,280,52,listen?"請兩位回到窗口":"照單交還",listen?LISTEN:LEAVE,0,PRIMARY);
-            } else if (e==CHOICE) {
+            image("ui/dialogue_box",292,530,760,128);
+            dialogue_text(530,speaker,words);
+            if (e==CHOICE) {
                 button(387,677,280,52,"請兩位回到窗口",LISTEN,0,PRIMARY);
                 button(684,677,244,52,"照單交還",LEAVE,0,NORMAL);
             } else button(1060,684,181,48,e==PERMISSION?"聽錄音":"下一句",CONTINUE,0,PRIMARY);
         }
     } else closing(g,s,base);
     s->sign=layer_in(base);
-    move(s->sign,890,104);
-    CALL(canvas,"set_pivot_offset",vector(71,20));
-    s->front=layer_in(node(s->sign));
-    rect(0,0,143,41,0x263b33ff);
-    mid(0,0,143,41,19,MILK,"營 業 中");
-    s->back=layer_in(node(s->sign));
-    rect(0,0,143,41,0x653d2dff);
-    mid(0,0,143,41,19,MILK,"已 收 班");
+    move(s->sign,867,92);
+    CALL(canvas,"set_pivot_offset",vector(86,35));
+    s->front=object(image("finale/ending/sign_open",0,0,173,70));
+    s->back=object(image("finale/ending/sign_closed",0,0,173,70));
     canvas=base;
 }
 
@@ -229,15 +203,19 @@ static void animate_finale(const Game *g,Screen *s) {
     opacity(s->back,shut>=.4);
     CALL(node(s->sign),"set_scale",vector(1,fabs(1-2*ramp(shut,0,.8))));
     if (g->page!=ENDING) {
-        opacity(s->far_light,ramp(shut,.8,1.45));
-        opacity(s->near_light,ramp(shut,1.35,2.1));
-        CALL(node(s->book),"set_scale",vector(1-ramp(shut,.8,1.4),1));
-        move(s->sheet,244,760-699*ramp(shut,2.1,2.88));
+        opacity(s->far_light,ramp(shut,1.05,1.27));
+        opacity(s->near_light,ramp(shut,1.62,1.86));
+        double close=ramp(shut,.6,.96);
+        CALL(node(s->book),"set_scale",vector(1-.18*close,1));
+        opacity(s->book,1-close);
+        opacity(s->closed_book,close);
+        move(s->sheet,252,760-706*ramp(shut,2.1,2.88));
         opacity(s->totals,ramp(shut,2.8,3.05));
         opacity(s->rows,ramp(shut,3,3.3));
         opacity(s->sign,1-ramp(shut,2.15,2.6));
         if (s->dark) {
-            opacity(s->dark,ramp(t,0,.7));
+            opacity(s->lamp_off,ramp(t,0,.32));
+            opacity(s->dark,ramp(t,.12,.7));
             opacity(s->station,ramp(t,.8,1.3)*(1-ramp(t,2.85,3.4)));
         }
         return;
@@ -290,20 +268,22 @@ static void animate_finale(const Game *g,Screen *s) {
     } else if (e==PLATFORM) {
         move(s->right_guest,368+392*ramp(t,0,.77),-34);
         double u=ramp(t,.6,1.72);
-        move(s->arriving,750-180*u,165);
-        move(s->ticket,553-104*ramp(t,.8,1.43),309);
-        move(s->recorder,603-93*ramp(t,1.5,2.41),265);
-        double fade=1-ramp(t,2.4,2.86);
+        move(s->arriving,750-345*u,223);
+        move(s->ticket,392-93*ramp(t,.8,1.43),385);
+        move(s->recorder,451-83*ramp(t,1.5,2.41),358);
+        double fade=ramp(t,.55,.92)*(1-ramp(t,2.4,2.86));
         opacity(s->arriving,u*fade);
         opacity(s->left_guest,fade);
         opacity(s->ticket,fade);
         opacity(s->recorder,ramp(t,1.36,1.73)*fade);
     } else if (e==TICKET || e==NOTE) {
         double unfold=e==TICKET?ramp(t,.7,1.35):1-ramp(t,1,1.66);
-        move(s->ticket,373,458);
+        move(s->ticket,365,437);
         CALL(node(s->ticket),"set_scale",vector(unfold,1));
         if (e==NOTE) {
-            move(s->note,543+108*ramp(t,.6,1.38),569);
+            double slide=ramp(t,.88,1.58);
+            move(s->note,469+238*slide,520-125*slide);
+            opacity(s->written_note,ramp(t,.32,.78));
             opacity(s->note,ramp(t,.1,.72));
             move(s->left_guest,109-510*ramp(t,1.44,2.48),-34);
             captions(s,t>=2.5 && t<5.1?"［現場閉站鐘響一聲］":"");

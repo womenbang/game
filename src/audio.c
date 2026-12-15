@@ -36,7 +36,6 @@ static void room(Sound *s,double rain) {
     start(s,HALL,"ambience/waiting_room_loop",-7);
 }
 void audio_action(Sound *s,const Game *g,Action a) {
-    if (g->preview && (a==SEAL || a==QUICK_CLOSE)) room(s,-5);
     if (g->page>=ENDING && a!=MUTE && a!=REPLAY) {
         if (g->page==SUMMARY) {
             if (a==DETAIL) fx(s,"desk/ledger_page_turn");
@@ -72,7 +71,7 @@ void audio_action(Sound *s,const Game *g,Action a) {
         s->muted=!s->muted;
         CALL(singleton("AudioServer"),"set_bus_mute",integer(0),boolean(s->muted));
         break;
-    case PREVIEW: case REPLAY: case SKIP:
+    case REPLAY: case SKIP:
         if (g->page==LIGHTS_OUT && a==REPLAY) {
             fx(s,"scene/lamp_switch_off");
             break;
@@ -94,7 +93,8 @@ void audio_action(Sound *s,const Game *g,Action a) {
         fx(s,g->item==LUNCHBOX?"objects/lunchbox_lid":"desk/form_slide");
         break;
     case LOOK: fx(s,sounds[g->item][g->view]); break;
-    case QUOTE: case ATTACH: case PIN: case ASSIGN: case SWAP: fx(s,"desk/pencil_note"); break;
+    case QUOTE: case ATTACH: case PIN: case ASSIGN: fx(s,"desk/pencil_note"); break;
+    case SWAP: fx(s,"desk/form_slide"); break;
     case CARDS: case LEDGER: case FILES: case READ: fx(s,"desk/ledger_page_turn"); break;
     case SEAL: fx(s,"desk/form_slide"); break;
     case CONTINUE:

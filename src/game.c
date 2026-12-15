@@ -145,15 +145,6 @@ bool advance_intro(Game *g, double delta) {
 }
 
 void play(Game *g, Action a, int v) {
-    // Only the title and an existing preview can replace the current shift.
-    if (a==PREVIEW) {
-        if (g->page!=TITLE && !g->preview) return;
-        if (v<PREVIEW_LISTEN || v>PREVIEW_HOLD) return;
-        *g=(Game){.page=CONFIRM,.preview=v,.arrived=18};
-        for (int i=0;i<COUNT;i++) g->claim[i]=props[i].owner;
-        if (v==PREVIEW_HOLD) g->claim[RECORDER]=0;
-        return;
-    }
     if (g->page>=ENDING && a!=MUTE) {
         if (waiting_for_scene(g)) return;
         if (g->page==SUMMARY) {
@@ -162,8 +153,8 @@ void play(Game *g, Action a, int v) {
             return;
         }
         if (g->ending==CHOICE) {
-            if (a==LISTEN && g->preview!=PREVIEW_DIRECT) scene(g,TOGETHER);
-            if (a==LEAVE && g->preview!=PREVIEW_LISTEN) scene(g,DIRECT);
+            if (a==LISTEN) scene(g,TOGETHER);
+            if (a==LEAVE) scene(g,DIRECT);
         } else if (a==CONTINUE) {
             switch (g->ending) {
             case HANDOFF: scene(g,matched(g,RECORDER)?CHOICE:TICKET); break;
@@ -203,8 +194,7 @@ void play(Game *g, Action a, int v) {
         }
         break;
     case BACK:
-        if (g->preview) *g=(Game){0};
-        else if (g->page==INSPECT && g->inspecting_comparison) g->page=COMPARE;
+        if (g->page==INSPECT && g->inspecting_comparison) g->page=COMPARE;
         else g->page = (g->page==CONFIRM || g->page==COMPARE) ? FORM : DESK;
         break;
     case OPEN:
@@ -248,7 +238,7 @@ void play(Game *g, Action a, int v) {
         }
         break;
     case SWAP:
-        if (v>=21 && v<=23 && g->tag[i]) {
+        if (g->page==INSPECT && v>=21 && v<=23 && g->tag[i] && v!=g->tag[i]) {
             // Only one pair was swapped. Trying a different pair replaces the old guess.
             for (int j=CAMERA;j<=LUNCHBOX;j++) g->tag[j]=20+j;
             g->tag[v-20]=20+i;
@@ -256,7 +246,6 @@ void play(Game *g, Action a, int v) {
         }
         break;
     case CHECK: if (g->arrived==18 && g->page==FORM) g->page=CONFIRM; break;
-    case QUICK_CLOSE: if (g->preview && g->page==CONFIRM) scene(g,HANDOFF); break;
     case SEAL: if (g->page==CONFIRM && g->arrived==18) g->page=RESULTS; break;
     case CONTINUE:
         if (g->page==RESULTS) {
@@ -264,6 +253,6 @@ void play(Game *g, Action a, int v) {
             else scene(g,HANDOFF);
         }
         break;
-    case PREVIEW: case LISTEN: case LEAVE: case REPLAY: case DETAIL: break;
+    case LISTEN: case LEAVE: case REPLAY: case DETAIL: break;
     }
 }
