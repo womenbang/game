@@ -36,6 +36,7 @@ static void room(Sound *s,double rain) {
     start(s,HALL,"ambience/waiting_room_loop",-7);
 }
 void audio_action(Sound *s,const Game *g,Action a) {
+    if (g->preview && (a==SEAL || a==QUICK_CLOSE)) room(s,-5);
     if (g->page>=ENDING && a!=MUTE && a!=REPLAY) {
         if (g->page==SUMMARY) {
             if (a==DETAIL) fx(s,"desk/ledger_page_turn");
@@ -71,7 +72,7 @@ void audio_action(Sound *s,const Game *g,Action a) {
         s->muted=!s->muted;
         CALL(singleton("AudioServer"),"set_bus_mute",integer(0),boolean(s->muted));
         break;
-    case REPLAY: case SKIP:
+    case PREVIEW: case REPLAY: case SKIP:
         if (g->page==LIGHTS_OUT && a==REPLAY) {
             fx(s,"scene/lamp_switch_off");
             break;

@@ -151,7 +151,7 @@ static void pressed(void *user, const GDExtensionConstVariantPtr *args, GDExtens
             audio_action(&c->sound,g,SKIP);
             animate(g,&c->screen);
         }
-    } else if (!in_motion(c)) {
+    } else if (click.action==PREVIEW || !in_motion(c)) {
         int old=g->guest;
         play(g,click.action,click.value);
         audio_action(&c->sound,g,click.action);
@@ -229,7 +229,9 @@ static void frame(Counter *c) {
     release(mark);
 #ifdef SMOKE_TEST
     if (g->page==INTRO && !target) return;
-    if (!in_motion(c)) simulate(c);
+    bool interrupt_tape=g->page==ENDING && g->ending==PLAYBACK && g->elapsed>=1
+        && step<length && path[step].action==PREVIEW;
+    if (!in_motion(c) || interrupt_tape) simulate(c);
 #endif
 }
 static void notified(void *instance, int32_t what, GDExtensionBool reversed) {

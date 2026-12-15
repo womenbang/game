@@ -134,7 +134,8 @@ static void title(const Game *g) {
     mid(274,193,800,100,76,0x17100aff,"午夜失物招領");
     mid(272,188,800,100,76,MILK,"午夜失物招領");
     mid(312,303,720,40,25,GOLD,"最 後 一 次 叫 號");
-    button(547,389,250,59,"開 始 值 班",START,0,PRIMARY);
+    button(547,368,250,59,"開 始 值 班",START,0,PRIMARY);
+    button(547,439,250,47,"結 局 試 玩",PREVIEW,PREVIEW_LISTEN,NORMAL);
     mid(222,696,900,38,19,MILK,"末班車已經開走。午夜以前，還有十八個人在等。");
 }
 static void dialogue(const char *speaker,const char *words) {
@@ -310,7 +311,37 @@ static void compare_claims(const Game *g) {
     left(131,635,842,49,19,SAGE,fmt("目前選擇　%s　　　所附紀錄　%s",claim(g,i),source(g->source[i])));
     button(1033,635,180,46,"暫留轉送",ASSIGN,-i-1,g->claim[i]?NORMAL:SELECTED);
 }
+static void preview_form(const Game *g) {
+    static const char *const routes[]={"一起聽錄音","照單交還","暫留轉送"};
+    static const char *const hints[]={
+        "交還錄音機後，請兩位來客回到窗口，一起聽那段錄音。",
+        "將錄音機交給物主，讓他自己去找另一位來客。",
+        "把錄音機留在站裡，交由總站接手查證。"
+    };
+    panel(202,61,940,634);
+    left(254,94,560,52,31,GOLD,"結案單　／　結局試玩");
+    button(942,98,148,44,"回到標題",BACK,0,NORMAL);
+    for (int i=0;i<3;i++) {
+        Preview route=PREVIEW_LISTEN+i;
+        button(254+i*284,173,268,54,routes[i],PREVIEW,route,g->preview==route?SELECTED:NORMAL);
+    }
+    mid(254,242,836,45,21,SAGE,hints[g->preview-PREVIEW_LISTEN]);
+    rect(254,300,836,1,LINE);
+    rect(672,322,1,219,LINE);
+    for (int i=0;i<COUNT;i++) {
+        int x=262+432*(i%2),y=316+77*(i/2);
+        prop(i,0,x,y,74);
+        left(x+90,y,161,74,21,MILK,props[i].name);
+        mid(x+253,y,128,74,21,i==RECORDER?GOLD:SAGE,claim(g,i));
+    }
+    rect(254,563,836,1,LINE);
+    int held=totals(g).held;
+    left(254,599,364,56,19,MILK,fmt("交還 %d 件　／　暫留 %d 件",COUNT-held,held));
+    button(640,599,197,56,"逐件複核",SEAL,0,NORMAL);
+    button(855,599,235,56,"直接看尾聲",QUICK_CLOSE,0,PRIMARY);
+}
 static void confirm(const Game *g) {
+    if (g->preview) { preview_form(g); return; }
     int held=0;
     for (int i=0;i<COUNT;i++) held+=!g->claim[i];
     panel(308,206,728,344);
@@ -375,5 +406,7 @@ void draw(const Game *g,V layer,Screen *s,bool muted) {
     }
     canvas=layer;
     if (g->page==LIGHTS_OUT) return;
+    if (g->preview && g->page!=CONFIRM)
+        button(24,15,134,40,"重選結局",PREVIEW,g->preview,NORMAL);
     s->mute=object(button(1210,15,110,36,muted?"音效　關":"音效　開",MUTE,0,NORMAL));
 }

@@ -201,7 +201,10 @@ static void finale(const Game *g,Screen *s) {
             image("ui/dialogue_box",283,518,751,149);
             left(318,533,648,34,19,0x78432bff,speaker);
             left(318,568,680,78,22,INK,words);
-            if (e==CHOICE) {
+            if (e==CHOICE && g->preview) {
+                bool listen=g->preview==PREVIEW_LISTEN;
+                button(532,677,280,52,listen?"請兩位回到窗口":"照單交還",listen?LISTEN:LEAVE,0,PRIMARY);
+            } else if (e==CHOICE) {
                 button(387,677,280,52,"請兩位回到窗口",LISTEN,0,PRIMARY);
                 button(684,677,244,52,"照單交還",LEAVE,0,NORMAL);
             } else button(1060,684,181,48,e==PERMISSION?"聽錄音":"下一句",CONTINUE,0,PRIMARY);

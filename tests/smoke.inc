@@ -13,6 +13,19 @@ static const Step common[]={
 static const Step listen_path[]={A(LISTEN),A(CONTINUE),A(CONTINUE),A(CONTINUE),A(CONTINUE)};
 static const Step direct_path[]={A(LEAVE),A(CONTINUE),A(CONTINUE)};
 static const Step note_path[]={A(CONTINUE)};
+static const Step preview_path[]={
+    // Interrupt the recording, then replay this ending in full.
+    {PREVIEW,PREVIEW_LISTEN}, A(QUICK_CLOSE), A(CONTINUE), A(LISTEN),
+    A(CONTINUE), A(CONTINUE),
+    {PREVIEW,PREVIEW_LISTEN}, A(QUICK_CLOSE), A(CONTINUE), A(LISTEN),
+    A(CONTINUE), A(CONTINUE), A(CONTINUE), A(CONTINUE),
+    {DETAIL,RECORDER}, {PREVIEW,PREVIEW_LISTEN},
+    {PREVIEW,PREVIEW_DIRECT}, A(QUICK_CLOSE), A(CONTINUE), A(LEAVE),
+    A(CONTINUE), A(CONTINUE), {DETAIL,RECORDER}, {PREVIEW,PREVIEW_DIRECT},
+    {PREVIEW,PREVIEW_HOLD}, A(QUICK_CLOSE), A(CONTINUE), A(CONTINUE),
+    {DETAIL,RECORDER}, {PREVIEW,PREVIEW_HOLD}, A(SEAL), {PREVIEW,PREVIEW_HOLD},
+    A(BACK), A(START), A(SKIP), A(MUTE), A(MUTE)
+};
 static const Step finish_path[]={
     {DETAIL,RECORDER},{DETAIL,-1},A(REPLAY),A(START),A(SKIP),A(MUTE),A(MUTE)
 };
@@ -24,6 +37,7 @@ static int route;
 static void setup_path(void) {
     const char *arg=getenv("MIDNIGHT_TEST_ROUTE");
     route=arg ? atoi(arg) : 0;
+    if (route==4) { ADD_STEPS(preview_path); return; }
     ADD_STEPS(common);
     for (size_t i=0;i<length;i++) {
         if (path[i].action!=ASSIGN) continue;
@@ -41,7 +55,9 @@ static void *target;
 static void simulate(Counter *c) {
     if (c->game.page==SUMMARY && step<length && path[step].action==DETAIL) {
         Totals n=totals(&c->game);
-        if (n.returned!=(route==3?4:route==2?5:6) || n.held!=(route==3)) target=NULL;
+        int held=route==3 || c->game.preview==PREVIEW_HOLD;
+        int rejected=route==2 || route==3;
+        if (n.returned!=COUNT-held-rejected || n.held!=held) target=NULL;
     }
     size_t mark=used;
     if (step==length || !target) {
