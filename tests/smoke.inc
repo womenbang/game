@@ -59,13 +59,51 @@ static void check_dialogue(Counter *c) {
         close_game(c,1);
     }
 }
+static bool checkpoint(const Game *g) {
+    if (step>0 && path[step-1].action==REPLAY)
+        return g->page==TITLE && g->arrived==0 && g->guest==0 &&
+               !g->claim[RECORDER] && !g->seen[UMBRELLA];
+    switch (step) {
+    case 1: return g->page==DESK && g->arrived==1 && g->guest==1 &&
+                   strcmp(clock_time(g),"23:51")==0;
+    case 12: return g->page==INSPECT && g->item==UMBRELLA;
+    case 13: return (g->seen[UMBRELLA]&(1u<<1))!=0;
+    case 14: return g->pin[UMBRELLA]==1;
+    case 15: return (g->seen[UMBRELLA]&6)==6;
+    case 18: return g->guest==1 && g->line==2 && g->source[UMBRELLA]==-5;
+    case 19: return g->page==DESK && g->arrived==2 && g->guest==2;
+    case 23: return g->page==SLIP && g->arrived==6 &&
+                    strcmp(clock_time(g),"23:51")==0;
+    case 25: return g->page==PAPERS && g->arrived==6;
+    case 27: return g->source[CAMERA]==5 && (g->read&(1u<<4))!=0;
+    case 28: return g->page==DESK && g->arrived==6;
+    case 40: return g->page==DESK && g->arrived==18 && g->guest==18 &&
+                    strcmp(clock_time(g),"23:59")==0;
+    case 41: return g->page==RECORDS && g->arrived==18;
+    case 42: return g->guest==3 && g->arrived==18;
+    case 43: return g->guest==3 && g->line==2 && (g->asked[3]&(1u<<2))!=0;
+    case 44: return g->page==FORM && g->arrived==18;
+    case 52: return matched(g,UMBRELLA) && matched(g,CAMERA) &&
+                    matched(g,LUNCHBOX) && matched(g,SCARF) &&
+                    matched(g,RECORDER)==(route<2) && matched(g,KEYS)==(route!=3);
+    case 53: return g->page==CONFIRM && g->arrived==18;
+    case 54: return g->page==RESULTS && g->review==0;
+    case 60: return g->page==ENDING && g->ending==HANDOFF;
+    case 61: return g->page==ENDING && g->ending==(route<2?CHOICE:TICKET);
+    default: return true;
+    }
+}
 static void simulate(Counter *c) {
     if (c->game.page==SUMMARY && step<length && path[step].action==DETAIL) {
         Totals n=totals(&c->game);
         if (n.returned!=(route==3?4:route==2?5:6) || n.held!=(route==3)) target=NULL;
     }
     size_t mark=used;
-    if (step==length || !target) {
+    if (!checkpoint(&c->game)) {
+        printf("Godot smoke FAIL at checkpoint %zu (route %d, page=%d, arrived=%d, guest=%d)\n",
+               step,route,c->game.page,c->game.arrived,c->game.guest);
+        close_game(c,1);
+    } else if (step==length || !target) {
         bool ok=step==length && c->game.page==DESK && c->game.guest==1 && !c->sound.muted;
         printf("Godot smoke %s at step %zu (route %d)\n",ok?"PASS":"FAIL",step,route);
         close_game(c,ok?0:1);
