@@ -1,0 +1,5 @@
+[gd_resource type="SystemFont" format=3]
+
+[resource]
+font_names = PackedStringArray("Noto Serif TC", "Source Han Serif TC", "Songti TC", "Noto Serif SC", "PMingLiU", "STSong", "serif")
+font_weight = 650

@@ -1,0 +1,335 @@
+{
+  "title": "午夜失物招領",
+  "chapter": "最後一次叫號",
+  "filter": "nearest",
+  "assets": [
+    {
+      "file": "visitors/visitor_01.png",
+      "type": "portrait",
+      "label": "01 灰雨衣",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_02.png",
+      "type": "portrait",
+      "label": "02 空相機袋",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_03.png",
+      "type": "portrait",
+      "label": "03 濕袖口",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_04.png",
+      "type": "portrait",
+      "label": "04 保溫袋",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_05.png",
+      "type": "portrait",
+      "label": "05 針織帽",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_06.png",
+      "type": "portrait",
+      "label": "06 工具袋",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_07.png",
+      "type": "portrait",
+      "label": "07 深外套",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_08.png",
+      "type": "portrait",
+      "label": "08 歌詞紙",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_09.png",
+      "type": "portrait",
+      "label": "09 摺疊坐墊",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_10.png",
+      "type": "portrait",
+      "label": "10 反光背心",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_11.png",
+      "type": "portrait",
+      "label": "11 布袋",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_12.png",
+      "type": "portrait",
+      "label": "12 兒童水壺",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_13.png",
+      "type": "portrait",
+      "label": "13 舊車票",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_14.png",
+      "type": "portrait",
+      "label": "14 末班票根",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_15.png",
+      "type": "portrait",
+      "label": "15 兩杯熱茶",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_16.png",
+      "type": "portrait",
+      "label": "16 摺報紙",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_17.png",
+      "type": "portrait",
+      "label": "17 膠帶",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "visitors/visitor_18.png",
+      "type": "portrait",
+      "label": "18 舊站務外套",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "backgrounds/station_counter.png",
+      "type": "background",
+      "label": "雨夜櫃檯",
+      "width": 1344,
+      "height": 756,
+      "transparent": false
+    },
+    {
+      "file": "ui/dialogue_box.png",
+      "type": "dialogue",
+      "label": "空白對話框",
+      "width": 2023,
+      "height": 592,
+      "transparent": true
+    },
+    {
+      "file": "props/umbrella/closed.png",
+      "type": "prop",
+      "label": "透明傘 · 外觀",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/camera/closed.png",
+      "type": "prop",
+      "label": "相機 · 外觀",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/recorder/closed.png",
+      "type": "prop",
+      "label": "錄音機 · 外觀",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/lunchbox/closed.png",
+      "type": "prop",
+      "label": "便當盒 · 外觀",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/keychain/closed.png",
+      "type": "prop",
+      "label": "鑰匙圈 · 外觀",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/scarf/closed.png",
+      "type": "prop",
+      "label": "灰圍巾 · 外觀",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/umbrella/rib_white_thread.png",
+      "type": "prop",
+      "label": "透明傘 · 白線傘骨",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/camera/strap_red_core.png",
+      "type": "prop",
+      "label": "相機 · 紅色繩芯",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/recorder/battery_lid_5.png",
+      "type": "prop",
+      "label": "錄音機 · 蓋內刻字 5",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/lunchbox/divider_dinosaur.png",
+      "type": "prop",
+      "label": "便當盒 · 缺尾恐龍",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/keychain/duck_two_holes.png",
+      "type": "prop",
+      "label": "鑰匙圈 · 小鴨兩孔",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/scarf/short_end_navy_stitch.png",
+      "type": "prop",
+      "label": "灰圍巾 · 短端藍線",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/umbrella/handle_silver_ring.png",
+      "type": "prop",
+      "label": "透明傘 · 傘柄銀底",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/camera/battery_door.png",
+      "type": "prop",
+      "label": "相機 · 電池蓋",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/recorder/broken_strap.png",
+      "type": "prop",
+      "label": "錄音機 · 斷腕繩",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/lunchbox/plain_bottom.png",
+      "type": "prop",
+      "label": "便當盒 · 鐵盒底面",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/keychain/key_beveled_end.png",
+      "type": "prop",
+      "label": "鑰匙圈 · 鑰匙斜尾",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "props/scarf/long_end_label.png",
+      "type": "prop",
+      "label": "灰圍巾 · 長端布標",
+      "width": 512,
+      "height": 512,
+      "transparent": true
+    },
+    {
+      "file": "staff/shift_clerk_idle.png",
+      "type": "staff",
+      "label": "交班員 · 開場站姿",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "staff/shift_clerk_box.png",
+      "type": "staff",
+      "label": "交班員 · 抱移交箱",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "staff/shift_clerk_handoff.png",
+      "type": "staff",
+      "label": "交班員 · 伸手交接",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    }
+  ]
+}

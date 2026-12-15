@@ -1,0 +1,4 @@
+[gd_resource type="SystemFont" format=3]
+
+[resource]
+font_names = PackedStringArray("DFKai-SB", "Kaiti TC", "STKaiti", "KaiTi", "Noto Serif TC", "Songti TC", "PMingLiU", "serif")
