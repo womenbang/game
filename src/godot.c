@@ -24,7 +24,12 @@
 #define DECLARE(type,name) static GDExtensionInterface##type name;
 API(DECLARE)
 
-typedef struct { Game game; void *root, *layer; } Counter;
+typedef struct {
+    Game game; Screen screen; Sound sound;
+    void *root, *layer;
+    double closing;
+    int exit_code;
+} Counter;
 typedef struct { Counter *counter; Action action; int value; } Click;
 static GDExtensionClassLibraryPtr library;
 static Counter *active;
@@ -46,7 +51,9 @@ static V pack(GDExtensionVariantType type, void *raw) {
     get_variant_from_type_constructor(type)(ret,raw);
     return ret;
 }
-static void *object(V v) {
+V number(double n) { return pack(TYPE(FLOAT),&n); }
+V node(void *ptr) { return pack(TYPE(OBJECT),&ptr); }
+void *object(V v) {
     void *p=NULL;
     get_variant_to_type_constructor(TYPE(OBJECT))(&p,v);
     return p;
@@ -88,11 +95,21 @@ V invoke(V self, const char *method, V *args, int count) {
 }
 V make(const char *type) { return CALL(singleton("ClassDB"),"instantiate",string(type)); }
 
+// Let the audio mixer retire active WAV playbacks before freeing the scene.
+static void close_game(Counter *c,int code) {
+    if (c->closing>0 || !c->layer) return;
+    size_t mark=used;
+    c->closing=.22;
+    c->exit_code=code;
+    audio_action(&c->sound,&c->game,REPLAY);
+    release(mark);
+}
+
 #ifdef SMOKE_TEST
 #include "../tests/smoke.inc"
 #endif
 
-static void refresh(Counter *c) {
+static void refresh(Counter *c, int previous, bool entering) {
     size_t mark=used;
     active=c;
     if (c->layer) {
@@ -104,9 +121,15 @@ static void refresh(Counter *c) {
     c->layer=object(layer);
     CALL(layer,"set_size",vector(1344,756));
     CALL(pack(TYPE(OBJECT),&c->root),"add_child",layer);
-    draw(&c->game,layer);
+    c->screen=(Screen){.previous=previous,.entering=entering};
+    draw(&c->game,layer,&c->screen,c->sound.muted);
+    animate(&c->game,&c->screen);
     active=NULL;
     release(mark);
+}
+static bool in_motion(const Counter *c) {
+    return (c->screen.entering || c->screen.departing || c->screen.arriving)
+        && c->screen.time<1.4;
 }
 static void pressed(void *user, const GDExtensionConstVariantPtr *args, GDExtensionInt count,
                     GDExtensionVariantPtr ret, GDExtensionCallError *err) {
@@ -114,8 +137,26 @@ static void pressed(void *user, const GDExtensionConstVariantPtr *args, GDExtens
     err->error=GDEXTENSION_CALL_OK;
     variant_new_nil(ret);
     Click click=*(Click *)user;
-    play(&click.counter->game,click.action,click.value);
-    refresh(click.counter);
+    Counter *c=click.counter;
+    if (c->closing>0) return;
+    Game *g=&c->game;
+    size_t mark=used;
+    if (click.action==MUTE) {
+        audio_action(&c->sound,g,MUTE);
+        CALL(node(c->screen.mute),"set_text",string(c->sound.muted?"音效　關":"音效　開"));
+    } else if (click.action==SKIP) {
+        play(g,SKIP,0);
+        if (g->skipped) {
+            audio_action(&c->sound,g,SKIP);
+            animate(g,&c->screen);
+        }
+    } else if (!in_motion(c)) {
+        int old=g->guest;
+        play(g,click.action,click.value);
+        audio_action(&c->sound,g,click.action);
+        refresh(c,old,(old!=g->guest || click.action==RECALL) && g->guest>0);
+    }
+    release(mark);
 }
 void bind_button(V button, Action action, int value) {
 #ifdef SMOKE_TEST
@@ -149,23 +190,56 @@ static void *create_node(void *data, GDExtensionBool post) {
     return c->root;
 }
 static void destroy_node(void *data, void *instance) { (void)data; free(instance); }
+static void frame(Counter *c) {
+    size_t mark=used;
+    double dt;
+    V delta=CALL(node(c->root),"get_process_delta_time");
+    get_variant_to_type_constructor(TYPE(FLOAT))(&dt,delta);
+    if (c->closing>0) {
+        c->closing-=dt;
+        if (c->closing<=0) CALL(CALL(node(c->root),"get_tree"),"quit",integer(c->exit_code));
+        release(mark);
+        return;
+    }
+#ifdef SMOKE_TEST
+    dt=0.5;
+#endif
+    Game *g=&c->game;
+    Screen *s=&c->screen;
+    if (g->page==INTRO) {
+        double before=g->elapsed;
+        audio_tick(&c->sound,g,before,before+dt);
+        if (advance_intro(g,dt)) {
+            refresh(c,0,true);
+        } else animate(g,s);
+    } else if (s->time<3) {
+        double before=s->time;
+        s->time+=dt;
+        if (s->entering) audio_tick(&c->sound,g,before,s->time);
+        animate(g,s);
+    }
+    release(mark);
+#ifdef SMOKE_TEST
+    if (g->page==INTRO && !target) return;
+    if (!in_motion(c)) simulate(c);
+#endif
+}
 static void notified(void *instance, int32_t what, GDExtensionBool reversed) {
     (void)reversed;
-#ifdef SMOKE_TEST
-    if (what==17) simulate(instance);
-#endif
+    if (what==1006) close_game(instance,0); // NOTIFICATION_WM_CLOSE_REQUEST
+    if (what==17) frame(instance);
     if (what!=13) return; // Node.NOTIFICATION_READY
     size_t mark=used;
     bool editor=variant_booleanize(CALL(singleton("Engine"),"is_editor_hint"));
     release(mark);
-    if (!editor) refresh(instance);
-#ifdef SMOKE_TEST
     if (!editor) {
         Counter *c=instance;
+        audio_ready(&c->sound,node(c->root));
+        CALL(CALL(node(c->root),"get_tree"),"set_auto_accept_quit",boolean(false));
+        refresh(c,0,false);
         CALL(pack(TYPE(OBJECT),&c->root),"set_process",boolean(true));
         release(mark);
     }
-#endif
 }
 static void init(void *data, GDExtensionInitializationLevel level) {
     (void)data;

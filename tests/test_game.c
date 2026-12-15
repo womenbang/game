@@ -6,9 +6,17 @@
 static Game register_all(void) {
     Game g={0};
     play(&g,START,0);
-    play(&g,HANDOVER,0);
+    assert(!advance_intro(&g,29.99) && g.arrived==0);
+    assert(advance_intro(&g,0.02));
+    Game skip={0};
+    play(&skip,START,0);
+    play(&skip,SKIP,0);
+    assert(skip.skipped && !advance_intro(&skip,1));
+    assert(advance_intro(&skip,0.31) && !advance_intro(&skip,1));
+    assert(skip.guest==1 && skip.arrived==1 && skip.page==DESK);
+    assert(!skip.read && !memcmp(skip.tag,g.tag,sizeof g.tag));
     for (int id=1;id<=18;id++) {
-        play(&g,NEXT,0);
+        if (id>1) play(&g,NEXT,0);
         assert(g.arrived==id && g.guest==id);
         assert((g.page==SLIP)==(id==6));
         if (id==6) play(&g,BACK,0);

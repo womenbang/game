@@ -306,6 +306,30 @@
       "width": 512,
       "height": 512,
       "transparent": true
+    },
+    {
+      "file": "staff/shift_clerk_idle.png",
+      "type": "staff",
+      "label": "交班員 · 開場站姿",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "staff/shift_clerk_box.png",
+      "type": "staff",
+      "label": "交班員 · 抱移交箱",
+      "width": 384,
+      "height": 448,
+      "transparent": true
+    },
+    {
+      "file": "staff/shift_clerk_handoff.png",
+      "type": "staff",
+      "label": "交班員 · 伸手交接",
+      "width": 384,
+      "height": 448,
+      "transparent": true
     }
   ]
 }

@@ -17,4 +17,22 @@ V invoke(V self, const char *method, V *args, int count);
 #define CALL(o,m,...) invoke(o,m,((V[]){NULL,__VA_ARGS__})+1, \
     (int)(sizeof((V[]){NULL,__VA_ARGS__})/sizeof(V))-1)
 void bind_button(V button, Action a, int value);
-void draw(const Game *g, V layer);
+V number(double n);
+V node(void *ptr);
+void *object(V v);
+
+// Animation handles belong to the current UI layer. Audio survives layer changes.
+typedef struct {
+    void *clerk[3], *dark, *notice, *sign, *receipts[3], *sheet, *highlight;
+    void *caption[2], *clock, *late, *badge, *station, *box, *stage, *lamp, *skip;
+    void *departing, *arriving, *dialog, *flash, *mute;
+    int previous;
+    double time;
+    bool entering;
+} Screen;
+typedef struct { void *players[10]; bool muted; int next; } Sound;
+void draw(const Game *g, V layer, Screen *s, bool muted);
+void animate(const Game *g, Screen *s);
+void audio_ready(Sound *sound,V root);
+void audio_action(Sound *sound,const Game *g,Action a);
+void audio_tick(Sound *sound,const Game *g,double before,double after);

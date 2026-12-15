@@ -1,5 +1,6 @@
 #include <stdarg.h>
 #include <stdio.h>
+#include <math.h>
 #include "godot.h"
 
 #define MILK 0xffedcaff
@@ -38,13 +39,14 @@ static void panel(int x,int y,int w,int h) {
     rect(x+4,y+4,w-8,h-8,DARK);
     for (int n=0;n<4;n++) rect(x+(n%2?w-10:7),y+(n/2?h-10:7),3,3,LINE);
 }
-static void image(const char *path,int x,int y,int w,int h) {
+static V image(const char *path,int x,int y,int w,int h) {
     V t=control("TextureRect",x,y,w,h);
     CALL(t,"set_expand_mode",integer(1));
     CALL(t,"set_stretch_mode",integer(0));
     CALL(t,"set_texture_filter",integer(1));
     V res=CALL(singleton("ResourceLoader"),"load",string(fmt("res://assets/%s.png",path)));
     CALL(t,"set_texture",res);
+    return t;
 }
 static void portrait(int id,int x,int baseline,int height) {
     int w=height*384/448;
@@ -77,7 +79,7 @@ static V style(uint32_t bg,uint32_t edge) {
     return box;
 }
 enum {NORMAL,PRIMARY,SELECTED,CLEAR};
-static void button(int x,int y,int w,int h,const char *s,Action a,int v,int kind) {
+static V button(int x,int y,int w,int h,const char *s,Action a,int v,int kind) {
     V b=control("Button",x,y,w,h);
     CALL(b,"set_mouse_filter",integer(0));
     CALL(b,"set_default_cursor_shape",integer(2));
@@ -92,6 +94,7 @@ static void button(int x,int y,int w,int h,const char *s,Action a,int v,int kind
     CALL(b,"add_theme_stylebox_override",string("pressed"),style(0x462f22ff,MILK));
     CALL(b,"add_theme_color_override",string("font_hover_color"),color(MILK));
     bind_button(b,a,v);
+    return b;
 }
 static void plaque(const Game *g) {
     panel(34,67,176,136);
@@ -109,11 +112,12 @@ static void tabletop(const Game *g,bool interactive) {
     for (int i=0;i<COUNT;i++) {
         int x=106+i*190;
         prop(i,0,x+18,547,148);
-        if (interactive) {
+        if (interactive || g->page==INTRO) {
             if (g->tag[i]) {
                 rect(x+126,562,38,29,0xe1c28eff);
                 mid(x+126,562,38,29,16,INK,fmt("%d",20+i));
             }
+            if (!interactive) continue;
             rect(x+7,691,160,34,0x181616e6);
             mid(x+7,691,160,34,18,g->claim[i]?SAGE:MILK,
                 g->claim[i]?fmt("%s  %02d",props[i].name,g->claim[i]):props[i].name);
@@ -138,27 +142,16 @@ static void dialogue(const char *speaker,const char *words) {
     left(328,382,693,37,20,0x78432bff,speaker);
     left(328,419,686,100,22,INK,words);
 }
-static void intro(const Game *g) {
-    static const char *lines[]={
-        "午夜前能核對的就交還。拿不準的寫清楚，裝這箱。明天不用來開門了。",
-        "21 到 23 有兩張號牌掛反了。我在交接前查過，只有這兩張互換，第三張還掛在原件上。三份拾獲回條都在，你照原來的入庫號對。",
-        "三個地方撿到就立刻用對講機報，我在這邊按通報先後發 21、22、23。回條上的時間是各地當場抄的。櫃檯標準鐘沒調過。"
-    };
-    plaque(g);
-    tabletop(g,false);
-    dialogue("交班員　／　本站停止營運",lines[g->intro]);
-    if (!g->intro) button(1106,460,209,55,"接過交接單",HANDOVER,0,PRIMARY);
-    else {
-        if (g->intro==1) button(1092,389,234,50,"入庫號是怎麼排的？",EXPLAIN,0,NORMAL);
-        button(1092,456,234,55,"叫 01 號",NEXT,0,PRIMARY);
-    }
-}
-static void desk(const Game *g) {
+#include "opening.inc"
+
+static void desk(const Game *g,Screen *s) {
     const Visitor *v=visitors+g->guest;
     int i=v->item;
     plaque(g);
     tabletop(g,true);
-    portrait(g->guest,672,452,417);
+    window_guests(g,s);
+    V base=canvas;
+    s->dialog=group();
     dialogue(fmt("%02d 號　%s　／　%s",g->guest,v->name,props[i].name),v->answer[g->line]);
     int need=missing_evidence(g);
     for (int k=0;k<3;k++) {
@@ -179,6 +172,7 @@ static void desk(const Game *g) {
     button(1104,418,216,49,fmt("檢查%s",props[i].name),OPEN,i,NORMAL);
     bool done=g->arrived==18;
     button(1104,485,216,54,done?"複核結案":fmt("叫下一號　%02d",g->arrived+1),done?LEDGER:NEXT,0,PRIMARY);
+    canvas=base;
 }
 static void overlay(const char *heading,const char *note) {
     rect(0,0,1344,756,0x070d10a0);
@@ -299,7 +293,7 @@ static void results(const Game *g) {
     left(200,575,680,54,17,SAGE,"對講通報已調回，交付前再次核對拾獲地點與實物。");
     button(930,568,208,56,g->review==5?"合上登記簿":"下一件",CONTINUE,0,PRIMARY);
 }
-static void ending(const Game *g) {
+static void ending(const Game *g,Screen *s) {
     static const char *names[]={"18 號","13 號","18 號","舊廣播","13 號","18 號","18 號","你","13 號","轉送箱"};
     static const char *words[]={
         "還有一位在等。你如果還有時間，我想請那位過來。",
@@ -315,8 +309,17 @@ static void ending(const Game *g) {
     };
     int e=g->ending;
     plaque(g);
-    if ((e>=1 && e<=5) || e==7) { portrait(13,510,437,369); portrait(18,832,437,369); }
-    else if (e!=9) portrait(e==8?13:18,672,442,383);
+    V base=canvas;
+    window_clip();
+    if (e==1 || e==7) {
+        s->departing=object(image("visitors/visitor_18",183,-34,382,448));
+        s->arriving=object(image("visitors/visitor_13",751,-34,382,448));
+    } else if (e>=2 && e<=5) {
+        image("visitors/visitor_18",21,-34,382,448);
+        image("visitors/visitor_13",376,-34,382,448);
+    } else if (e==9) s->departing=object(image("visitors/visitor_13",183,-34,382,448));
+    else image(e==8?"visitors/visitor_13":"visitors/visitor_18",183,-34,382,448);
+    canvas=base;
     dialogue(names[e],words[e]);
     if (e==0) {
         button(369,604,292,57,"請兩位回到窗口",LISTEN,0,PRIMARY);
@@ -340,15 +343,19 @@ static void summary(const Game *g) {
     mid(300,547,744,46,21,MILK,fmt("交還 %d 件　　退件 %d 件　　暫留 %d 件",right,COUNT-right-hold,hold));
     button(558,611,228,53,"重新值班",REPLAY,0,PRIMARY);
 }
-void draw(const Game *g,V layer) {
+void draw(const Game *g,V layer,Screen *s,bool muted) {
     canvas=layer;
-    image("backgrounds/station_counter",0,0,1344,756);
+    if (g->page==INTRO) s->stage=group();
+    station(g);
     switch (g->page) {
     case TITLE: title(g); break;
-    case INTRO: intro(g); break;
-    case DESK: desk(g); break;
+    case INTRO: intro(g,s,layer); break;
+    case DESK: desk(g,s); break;
     case SLIP:
-        portrait(6,672,442,387);
+        plaque(g);
+        tabletop(g,false);
+        window_guests(g,s);
+        s->dialog=group();
         dialogue("06 號　／　收到校時存根","校時那邊也留了一張。我原本要塞去交班簿，趁你還沒封箱，順手給你。");
         button(506,595,332,56,"收進文件，繼續登記",BACK,0,PRIMARY);
         break;
@@ -357,8 +364,16 @@ void draw(const Game *g,V layer) {
     case PAPERS: papers(g); break;
     case FORM: form(g); break;
     case CONFIRM: confirm(g); break;
-    case RESULTS: results(g); break;
-    case ENDING: ending(g); break;
+    case RESULTS:
+        results(g);
+        if (review_item(g)==CAMERA && matched(g,CAMERA)) {
+            s->flash=group();
+            rect(0,0,1344,756,0xfff3d6da);
+        }
+        break;
+    case ENDING: ending(g,s); break;
     case SUMMARY: summary(g); break;
     }
+    canvas=layer;
+    s->mute=object(button(1210,15,110,36,muted?"音效　關":"音效　開",MUTE,0,NORMAL));
 }

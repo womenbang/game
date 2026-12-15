@@ -61,14 +61,28 @@ int missing_evidence(const Game *g) {
     return (g->seen[visitors[g->guest].item] & (1u<<n)) ? 0 : n;
 }
 
+bool advance_intro(Game *g, double delta) {
+    if (g->page!=INTRO || delta<=0) return false;
+    g->elapsed+=delta;
+    if (g->elapsed<30) return false;
+    g->arrived=1;
+    meet(g,1);
+    return true;
+}
+
 void play(Game *g, Action a, int v) {
     int i = g->item;
     switch (a) {
     case START: *g = (Game){.page=INTRO, .tag={0,21,22,23}}; break;
-    case HANDOVER: g->intro = 1; break;
-    case EXPLAIN: g->intro = 2; break;
+    case SKIP:
+        if (g->page==INTRO && g->elapsed<28.7) {
+            g->skipped=true;
+            g->elapsed=28.7;
+        }
+        break;
+    case MUTE: break; // Audio is local to the Godot instance.
     case NEXT:
-        if ((g->page==DESK || g->page==INTRO) && g->arrived < 18) {
+        if (g->page==DESK && g->arrived < 18) {
             meet(g, ++g->arrived);
             if (g->arrived==6) g->page=SLIP;
         }

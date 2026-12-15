@@ -18,17 +18,20 @@ extern const char *const returns[19], *const mistakes[19];
 
 typedef enum { TITLE, INTRO, DESK, SLIP, INSPECT, RECORDS, PAPERS, FORM,
                CONFIRM, RESULTS, ENDING, SUMMARY } Page;
-typedef enum { START, HANDOVER, EXPLAIN, NEXT, TALK, BACK, OPEN, LOOK, PIN,
+typedef enum { START, SKIP, MUTE, NEXT, TALK, BACK, OPEN, LOOK, PIN,
                CARDS, RECALL, FILES, READ, ATTACH, QUOTE, LEDGER, ASSIGN,
                SWAP, CHECK, SEAL, CONTINUE, LISTEN, LEAVE, REPLAY } Action;
 typedef struct {
     Page page;
-    int arrived, guest, line, item, view, paper, intro, review, ending;
+    int arrived, guest, line, item, view, paper, review, ending;
+    double elapsed;
+    bool skipped;
     int claim[COUNT], tag[COUNT], pin[COUNT], source[COUNT];
     unsigned asked[19], seen[COUNT], read;
 } Game;
 
 void play(Game *g, Action action, int value);
+bool advance_intro(Game *g, double delta);
 const char *clock_time(const Game *g);
 bool matched(const Game *g, int item);
 int review_item(const Game *g);

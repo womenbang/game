@@ -30,14 +30,14 @@ try {
     finally { Pop-Location }
 
     $flags = @('-std=c17','-Wall','-Wextra','-Werror','-O2','-Ibuild','-Isrc')
-    $dll = $flags + @('-shared','src/game.c','src/godot.c','src/ui.c','-o','bin/midnight.dll')
+    $dll = $flags + @('-shared','src/game.c','src/godot.c','src/ui.c','src/audio.c','-o','bin/midnight.dll')
     if ($Test) {
         Invoke-Checked $Gcc ($flags + @('src/game.c','tests/test_game.c','-o','build/test_game.exe'))
         Invoke-Checked "$PSScriptRoot\build\test_game.exe" @()
         try {
             Invoke-Checked $Gcc ($dll + '-DSMOKE_TEST')
             Invoke-Checked $Godot @('--headless','--import','--quiet')
-            $log = & $Godot --headless --quit-after 100 2>&1
+            $log = & $Godot --headless --quit-after 500 2>&1
             $log | Out-Host
             if ($LASTEXITCODE -or !($log -match 'Godot smoke PASS') -or ($log -match 'ERROR:|midnight:')) {
                 throw 'Godot smoke test failed'

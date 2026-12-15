@@ -1,5 +1,7 @@
 # 午夜失物招領
 
-本目錄收錄 [HuamHuam-Lin 的素材包](https://github.com/womenbang/game/tree/27dab01a07c8094b350b4246e03437cbeb7d008e) 中 manifest.json 列出的 38 張原始 PNG，未修改圖檔。預覽圖與生成提示保留在原始壓縮檔中。
+本目錄收錄 [HUAM 更新版素材包](https://github.com/womenbang/game/tree/ce258c48e1726e5a22325fb585d7007930e862d3) 中 manifest.json 列出的 41 張原始 PNG，包含交班員的三種姿勢和新版透明傘近照。預覽圖與生成提示保留在原始壓縮檔中。
 
 對白、線索與結案依據同一版本的《午夜失物招領－一夜版劇本》。來客按 01 至 18 排列，物品照素材包使用最近鄰取樣。
+
+`audio/` 使用 [HUAM 音檔包](https://github.com/womenbang/game/tree/a73a0037cdedf6c78f101ec95207fb1f250da510) 的 30 個原始 WAV。環境聲選用窗內雨聲、桌扇和候車室。尾聲使用完整的 `archive_playback.wav`，避免重複播放個別鐘聲、廣播與笑聲。未包含底樂、預覽混音及其他未使用檔案。
