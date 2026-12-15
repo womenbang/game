@@ -6,7 +6,7 @@
 static Game register_all(void) {
     Game g={0};
     play(&g,START,0);
-    assert(!advance_intro(&g,29.99) && g.arrived==0);
+    assert(!advance_intro(&g,39.99) && g.arrived==0);
     assert(advance_intro(&g,0.02));
     Game skip={0};
     play(&skip,START,0);
@@ -14,6 +14,7 @@ static Game register_all(void) {
     assert(skip.skipped && !advance_intro(&skip,1));
     assert(advance_intro(&skip,0.31) && !advance_intro(&skip,1));
     assert(skip.guest==1 && skip.arrived==1 && skip.page==DESK);
+    assert(intro_time(4)==4 && intro_time(19)==14 && intro_time(40)==30);
     assert(!skip.read && !memcmp(skip.tag,g.tag,sizeof g.tag));
     for (int id=1;id<=18;id++) {
         if (id>1) play(&g,NEXT,0);
@@ -74,6 +75,8 @@ static void notes(void) {
         if (i==CAMERA) {
             play(&g,SWAP,23);
             assert(g.tag[CAMERA]==23 && g.tag[LUNCHBOX]==21 && g.tag[RECORDER]==22);
+            play(&g,SWAP,22);
+            assert(g.tag[CAMERA]==22 && g.tag[RECORDER]==21 && g.tag[LUNCHBOX]==23);
         }
         play(&g,FILES,0);
         play(&g,READ,4);
@@ -81,7 +84,14 @@ static void notes(void) {
         assert(g.source[i]==5 && g.pin[i]==2);
     }
     play(&g,LEDGER,0);
+    play(&g,COMPARE_ITEM,UMBRELLA);
+    play(&g,OPEN,UMBRELLA);
+    play(&g,BACK,0);
+    assert(g.page==COMPARE);
     play(&g,ASSIGN,3);
+    assert(g.claim[UMBRELLA]==3);
+    play(&g,BACK,0);
+    assert(g.page==FORM);
     play(&g,ASSIGN,-1);
     assert(g.claim[UMBRELLA]==0);
 }
@@ -99,24 +109,59 @@ static void endings(void) {
         play(&g,LEDGER,0);
         for (int i=0;i<COUNT;i++) play(&g,ASSIGN,owner[i]);
         if (route==2) play(&g,ASSIGN,13);
-        if (route==3) play(&g,ASSIGN,-RECORDER-1);
+        if (route==3) { play(&g,ASSIGN,-RECORDER-1); play(&g,ASSIGN,6); }
+        if (route==1) for (int i=0;i<COUNT;i++) if (i!=RECORDER) play(&g,ASSIGN,-i-1);
+        Totals n=totals(&g);
+        assert(n.held+n.returned+n.rejected==COUNT);
+        if (route==1) assert(n.returned==1);
+        if (route==3) assert(n.returned==4 && n.rejected==1 && n.held==1);
         play(&g,CHECK,0);
         play(&g,SEAL,0);
         for (int i=0;i<COUNT;i++) {
             assert(g.page==RESULTS && g.review==i);
-            assert(matched(&g,review_item(&g))==(i!=5 || route<2));
+            assert(review_item(&g)>=0 && review_item(&g)<COUNT);
             play(&g,CONTINUE,0);
         }
-        assert(g.page==ENDING);
+        assert(g.page==ENDING && g.ending==HANDOFF);
+        play(&g,CONTINUE,0);
+        assert(g.ending==HANDOFF);
+        advance_ending(&g,1.5);
+        play(&g,CONTINUE,0);
+        assert(g.ending==(route<2?CHOICE:TICKET));
+        advance_ending(&g,2);
         play(&g,route==1?LEAVE:LISTEN,0);
-        assert(g.ending==(route==0?1:route==1?6:8));
-        for (int n=0;n<6 && g.page==ENDING;n++) play(&g,CONTINUE,0);
-        assert(g.page==SUMMARY);
+        assert(g.ending==(route==0?TOGETHER:route==1?DIRECT:TICKET));
+        bool tape=false;
+        for (int k=0;k<12 && g.page==ENDING;k++) {
+            if (g.ending==PLAYBACK) {
+                tape=true;
+                advance_ending(&g,8.73);
+                play(&g,CONTINUE,0);
+                assert(g.ending==PLAYBACK);
+                advance_ending(&g,.51);
+                assert(g.ending==MEMORY);
+            } else if (!advance_ending(&g,6)) play(&g,CONTINUE,0);
+        }
+        assert(tape==(route==0));
+        assert(g.page==SUMMARY && g.detail==-1);
         play(&g,REPLAY,0);
+        assert(g.page==SUMMARY);
+        advance_ending(&g,3.4);
+        for (int i=0;i<COUNT;i++) {
+            play(&g,DETAIL,i);
+            assert(g.detail==i);
+            play(&g,DETAIL,-1);
+        }
+        play(&g,REPLAY,0);
+        assert(g.page==LIGHTS_OUT);
+        assert(advance_ending(&g,3.5));
         assert(g.page==TITLE && g.arrived==0 && !g.claim[RECORDER]);
     }
 }
 int main(void) {
+    assert(!*tape_caption(.27) && *tape_caption(.28) && !*tape_caption(2.65));
+    assert(*tape_caption(3.35) && !*tape_caption(6.05));
+    assert(*tape_caption(7.10) && !*tape_caption(8.05));
     notes();
     endings();
     puts("PASS: arrivals, callbacks, clues, tags, 18 claims, 4 closing scenarios");

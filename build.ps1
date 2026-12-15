@@ -37,10 +37,18 @@ try {
         try {
             Invoke-Checked $Gcc ($dll + '-DSMOKE_TEST')
             Invoke-Checked $Godot @('--headless','--import','--quiet')
-            $log = & $Godot --headless --quit-after 500 2>&1
-            $log | Out-Host
-            if ($LASTEXITCODE -or !($log -match 'Godot smoke PASS') -or ($log -match 'ERROR:|midnight:')) {
-                throw 'Godot smoke test failed'
+            $oldRoute = $env:MIDNIGHT_TEST_ROUTE
+            try {
+                foreach ($route in 0..3) {
+                    $env:MIDNIGHT_TEST_ROUTE = "$route"
+                    $log = & $Godot --headless --quit-after 500 2>&1
+                    $log | Out-Host
+                    if ($LASTEXITCODE -or !($log -match 'Godot smoke PASS') -or ($log -match 'ERROR:|midnight:')) {
+                        throw "Godot smoke test failed on route $route"
+                    }
+                }
+            } finally {
+                $env:MIDNIGHT_TEST_ROUTE = $oldRoute
             }
         } finally {
             Invoke-Checked $Gcc $dll

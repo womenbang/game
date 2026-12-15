@@ -26,6 +26,8 @@ typedef struct {
     void *clerk[3], *dark, *notice, *sign, *receipts[3], *sheet, *highlight;
     void *caption[2], *clock, *late, *badge, *station, *box, *stage, *lamp, *skip;
     void *departing, *arriving, *dialog, *flash, *mute;
+    void *left_guest, *right_guest, *recorder, *ticket, *note, *glint;
+    void *front, *back, *book, *far_light, *near_light, *rows, *totals, *subtitle;
     int previous;
     double time;
     bool entering;

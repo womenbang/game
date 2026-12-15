@@ -17,21 +17,33 @@ extern const Prop props[COUNT];
 extern const char *const returns[19], *const mistakes[19];
 
 typedef enum { TITLE, INTRO, DESK, SLIP, INSPECT, RECORDS, PAPERS, FORM,
-               CONFIRM, RESULTS, ENDING, SUMMARY } Page;
+               COMPARE, CONFIRM, RESULTS, ENDING, SUMMARY, LIGHTS_OUT } Page;
+typedef enum {
+    HANDOFF, CHOICE, TOGETHER, PERMISSION, PLAYBACK, MEMORY, PROMISE,
+    PAIR_EXIT, DIRECT, ANSWER, PLATFORM, TICKET, NOTE, SHUTTER
+} Scene;
+typedef struct { int returned, rejected, held; } Totals;
 typedef enum { START, SKIP, MUTE, NEXT, TALK, BACK, OPEN, LOOK, PIN,
                CARDS, RECALL, FILES, READ, ATTACH, QUOTE, LEDGER, ASSIGN,
-               SWAP, CHECK, SEAL, CONTINUE, LISTEN, LEAVE, REPLAY } Action;
+               SWAP, CHECK, SEAL, CONTINUE, LISTEN, LEAVE, REPLAY, COMPARE_ITEM, DETAIL } Action;
 typedef struct {
     Page page;
-    int arrived, guest, line, item, view, paper, review, ending;
+    int arrived, guest, line, item, view, paper, review, detail;
+    Scene ending;
     double elapsed;
-    bool skipped;
+    bool skipped, inspecting_comparison;
     int claim[COUNT], tag[COUNT], pin[COUNT], source[COUNT];
     unsigned asked[19], seen[COUNT], read;
 } Game;
 
 void play(Game *g, Action action, int value);
 bool advance_intro(Game *g, double delta);
+double intro_time(double elapsed);
+Totals totals(const Game *g);
+bool advance_ending(Game *g,double dt);
+bool waiting_for_scene(const Game *g);
+const char *tape_caption(double t);
+extern const char *const proof[COUNT];
 const char *clock_time(const Game *g);
 bool matched(const Game *g, int item);
 int review_item(const Game *g);

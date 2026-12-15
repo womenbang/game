@@ -156,7 +156,7 @@ static void desk(const Game *g,Screen *s) {
     int need=missing_evidence(g);
     for (int k=0;k<3;k++) {
         if (k==2 && need) {
-            button(24,360,216,49,need>0?"先檢查失物":"先查閱回條",
+            button(24,360,216,49,need>0?fmt("先%s",props[i].action[need-1]):fmt("先讀%s",documents[-need-1].title),
                    need>0?OPEN:FILES,need>0?i:0,NORMAL);
             continue;
         }
@@ -174,13 +174,13 @@ static void desk(const Game *g,Screen *s) {
     button(1104,485,216,54,done?"複核結案":fmt("叫下一號　%02d",g->arrived+1),done?LEDGER:NEXT,0,PRIMARY);
     canvas=base;
 }
-static void overlay(const char *heading,const char *note) {
+static void overlay(const char *heading,const char *note,const char *back) {
     rect(0,0,1344,756,0x070d10a0);
     panel(112,46,1120,664);
     left(155,70,610,58,33,GOLD,heading);
     left(155,128,1000,40,18,SAGE,note);
     rect(156,179,1030,1,LINE);
-    button(1030,77,156,47,"回到窗口",BACK,0,NORMAL);
+    button(1030,77,156,47,back,BACK,0,NORMAL);
 }
 static const char *source(int id) {
     if (id>0) return documents[id-1].title;
@@ -193,18 +193,20 @@ static const char *claim(const Game *g,int i) {
 static void inspect(const Game *g) {
     int i=g->item,k=g->view;
     const Prop *p=props+i;
-    overlay(p->name,"點選檢查方式查看細節。每件失物可保留一項實物特徵和一份紀錄。");
+    overlay(p->name,g->tag[i]?"試換只記一對號牌，選原號可還原。試掛只做筆記，最後依領物單判定。":
+        "每件失物可釘選一項特徵和一份紀錄。查看細節後，可以回窗口向來客出示。",
+        g->inspecting_comparison?"回到比對":"回到窗口");
     rect(153,211,374,374,0x0b1213ff);
     prop(i,k,168,226,344);
     button(153,607,374,48,"查看外觀",LOOK,0,k?NORMAL:SELECTED);
     for (int j=0;j<3 && p->action[j];j++)
         button(560+212*j,213,198,50,fmt("%s%s",g->seen[i]&(2u<<j)?"· ":"",p->action[j]),
                LOOK,j+1,k==j+1?SELECTED:NORMAL);
-    left(562,282,610,76,23,MILK,k?p->clue[k-1]:"換個角度看看，也許會有新發現。");
+    left(562,282,610,76,23,MILK,k?p->clue[k-1]:"點上方的按鈕檢查細節，再回窗口向來客出示。");
     if (k && !(i==RECORDER && k==3))
         button(560,375,200,45,g->pin[i]==k?"取消釘選":"釘選此特徵",PIN,0,PRIMARY);
     if (g->tag[i]) {
-        left(560,435,239,48,19,GOLD,fmt("目前掛 %d　試掛號牌",20+i));
+        left(560,435,239,48,19,GOLD,fmt("原掛 %d　試換號牌",20+i));
         for (int j=21;j<=23;j++)
             button(805+(j-21)*85,435,72,46,fmt("%d",j),SWAP,j,g->tag[i]==j?SELECTED:NORMAL);
     }
@@ -215,7 +217,7 @@ static void inspect(const Game *g) {
 }
 
 static void cards(const Game *g) {
-    overlay("來客登記卡","點選已登記的來客，請對方回到窗口補問。回問與查證都不會推進時間。");
+    overlay("來客登記卡","點選已登記的來客，請對方回到窗口補問。回問與查證都不會推進時間。","回到窗口");
     for (int id=1;id<=18;id++) {
         int x=155+(id-1)%3*348, y=199+(id-1)/3*81;
         if (id>g->arrived) {
@@ -230,7 +232,7 @@ static void cards(const Game *g) {
     }
 }
 static void papers(const Game *g) {
-    overlay("拾獲紀錄","把一份紀錄釘到失物上，會取代該物品原先附上的文件或口供。");
+    overlay("拾獲紀錄","把一份紀錄釘到失物上，會取代該物品原先附上的文件或口供。","回到窗口");
     for (int i=0;i<(g->arrived>=6?5:4);i++)
         button(155,211+69*i,226,54,documents[i].title,READ,i,g->paper==i?SELECTED:NORMAL);
     image("ui/dialogue_box",406,202,780,229);
@@ -242,7 +244,7 @@ static void papers(const Game *g) {
                g->source[i]==g->paper+1?SELECTED:NORMAL);
 }
 static void form(const Game *g) {
-    overlay("領物單","點失物檢查，選登記號暫記物主。未指定的物品將暫留轉送，送出前都可以改判。");
+    overlay("領物單","點「比對」看三人的說法。選號碼暫記物主，沒選就會轉送。物品旁的數字是試掛號牌。","回到窗口");
     for (int i=0;i<COUNT;i++) {
         int y=202+i*65;
         button(155,y,168,47,g->tag[i]?fmt("%s · %d",props[i].name,g->tag[i]):props[i].name,OPEN,i,NORMAL);
@@ -255,13 +257,58 @@ static void form(const Game *g) {
         }
         // Encode the row in the clear button, regardless of the last inspected item.
         button(x,y,118,47,"暫留轉送",ASSIGN,-i-1,g->claim[i]?NORMAL:SELECTED);
-        left(716,y,220,47,17,SAGE,g->pin[i]?props[i].action[g->pin[i]-1]:"未附實物");
-        left(909,y,277,47,17,MILK,source(g->source[i]));
+        button(704,y,94,47,"比對",COMPARE_ITEM,i,NORMAL);
+        left(809,y,125,47,16,SAGE,g->pin[i]?props[i].action[g->pin[i]-1]:"未釘特徵");
+        left(935,y,255,47,17,MILK,source(g->source[i]));
     }
     rect(155,601,1031,1,LINE);
     left(155,615,780,58,19,GOLD,fmt("已登記 %02d / 18　　%s",g->arrived,
         g->arrived==18?"送出後交班員會回窗複核。":"叫到 18 號後才能送出。"));
     if (g->arrived==18) button(977,620,208,53,"準備結案",CHECK,0,PRIMARY);
+}
+static void compare_claims(const Game *g) {
+    int i=g->item;
+    const Prop *p=&props[i];
+    panel(87,38,1170,680);
+    left(126,57,780,57,30,GOLD,fmt("%s　／　比對認領紀錄",p->name));
+    button(1042,64,172,45,"回領物單",BACK,0,NORMAL);
+    const char *hint="同款失物可能有相似的特徵。請檢查兩處細節，再比對來客的說法。";
+    if (g->tag[i]) {
+        hint=(g->read&16)?
+            "候車室牆鐘慢七分鐘。先把回條時間加回七分鐘，再依通報先後排出 21、22、23 號。":
+            "三張回條不一定用同一座鐘。先查看交接單，再核對拾獲地點和物品特徵。";
+    }
+    left(128,114,1090,40,19,SAGE,hint);
+    prop(i,0,129,156,94);
+    for (int j=0;j<3 && p->action[j];j++) {
+        if (i==RECORDER && j==2) break;
+        bool known=g->seen[i]&(2u<<j);
+        left(244,155+j*32,720,32,19,MILK,known?p->clue[j]:fmt("尚未檢查　%s",p->action[j]));
+    }
+    button(1034,175,180,48,"檢查失物",OPEN,i,NORMAL);
+    if (g->tag[i]) left(719,221,445,31,17,GOLD,
+        fmt("桌上掛 %d 號　／　試掛 %d 號",20+i,g->tag[i]));
+    int col=0;
+    for (int id=1;id<=18;id++) if (visitors[id].item==i) {
+        int x=123+370*col++;
+        rect(x,259,351,353,0x263032ff);
+        if (id>g->arrived) {
+            mid(x,390,351,60,20,LINE,"尚未登記");
+            continue;
+        }
+        const Visitor *v=visitors+id;
+        left(x+15,270,322,42,19,GOLD,fmt("%02d　%s",id,v->name));
+        for (int k=0;k<3;k++) {
+            bool known=g->asked[id]&(1u<<k);
+            left(x+15,315+80*k,321,78,15,known?MILK:SAGE,
+                 known?v->answer[k]:k==1?"尚未追問":"尚未出示線索");
+        }
+        button(x+14,562,148,38,"叫回補問",RECALL,id,NORMAL);
+        button(x+178,562,158,38,g->claim[i]==id?"已選為物主":"選為物主",ASSIGN,id,
+               g->claim[i]==id?SELECTED:NORMAL);
+    }
+    left(131,635,842,49,19,SAGE,fmt("目前選擇　%s　　　所附紀錄　%s",claim(g,i),source(g->source[i])));
+    button(1033,635,180,46,"暫留轉送",ASSIGN,-i-1,g->claim[i]?NORMAL:SELECTED);
 }
 static void confirm(const Game *g) {
     int held=0;
@@ -291,58 +338,10 @@ static void results(const Game *g) {
     if (i==RECORDER && matched(g,i)) msg="錄音機交還了。穿舊站務外套的人沒有離開，轉身望向候車室。";
     left(575,315,550,203,22,MILK,msg);
     left(200,575,680,54,17,SAGE,"對講通報已調回，交付前再次核對拾獲地點與實物。");
-    button(930,568,208,56,g->review==5?"合上登記簿":"下一件",CONTINUE,0,PRIMARY);
+    button(930,568,208,56,g->review==5?"最後交班":"下一件",CONTINUE,0,PRIMARY);
 }
-static void ending(const Game *g,Screen *s) {
-    static const char *names[]={"18 號","13 號","18 號","舊廣播","13 號","18 號","18 號","你","13 號","轉送箱"};
-    static const char *words[]={
-        "還有一位在等。你如果還有時間，我想請那位過來。",
-        "原來你一直把它留在站裡。我只看見你去月台，還以為你帶上了車。我下車時才發現，連問都沒問過你。",
-        "現在要聽嗎？　［13 號點頭。兩人靜了一會兒。］",
-        "［三聲鐘。］車門開了，等人下完再上。［話尾停了一下，旁邊有人笑了一聲。］",
-        "剛才那個是我媽。我從前都記得她叫我別笑，今天才聽見她是先笑的。",
-        "帶子回去我複一份。這回你不用一直跑來問。",
-        "我去找那位。大門還沒鎖吧？",
-        "還沒有。［玻璃外兩個身影走到月台舊告示旁，一個人把錄音機放在另一個人的手上。］",
-        "那就照你們的單子轉。下次如果有人問，幫我記一下，開頭是三聲。",
-        "你把「三聲鐘」補寫在轉送箱外的便條上。這晚只聽見站內自己的閉站鐘。"
-    };
-    int e=g->ending;
-    plaque(g);
-    V base=canvas;
-    window_clip();
-    if (e==1 || e==7) {
-        s->departing=object(image("visitors/visitor_18",183,-34,382,448));
-        s->arriving=object(image("visitors/visitor_13",751,-34,382,448));
-    } else if (e>=2 && e<=5) {
-        image("visitors/visitor_18",21,-34,382,448);
-        image("visitors/visitor_13",376,-34,382,448);
-    } else if (e==9) s->departing=object(image("visitors/visitor_13",183,-34,382,448));
-    else image(e==8?"visitors/visitor_13":"visitors/visitor_18",183,-34,382,448);
-    canvas=base;
-    dialogue(names[e],words[e]);
-    if (e==0) {
-        button(369,604,292,57,"請兩位回到窗口",LISTEN,0,PRIMARY);
-        button(687,604,292,57,"照單交還",LEAVE,0,NORMAL);
-    } else button(560,605,224,55,e==2?"聽錄音":"繼續",CONTINUE,0,PRIMARY);
-}
-static void summary(const Game *g) {
-    rect(0,0,1344,756,0x050d10bb);
-    panel(276,57,792,643);
-    mid(318,88,708,57,34,GOLD,"白沙站　／　停止營運");
-    int right=0,hold=0;
-    for (int i=0;i<COUNT;i++) {
-        int y=180+i*61;
-        right+=matched(g,i);
-        hold+=!g->claim[i];
-        prop(i,0,374,y-5,58);
-        left(464,y,240,50,21,MILK,props[i].name);
-        left(753,y,244,50,21,matched(g,i)?SAGE:RED,
-            matched(g,i)?fmt("交還 %02d 號",g->claim[i]):g->claim[i]?"退件轉送":"暫留轉送");
-    }
-    mid(300,547,744,46,21,MILK,fmt("交還 %d 件　　退件 %d 件　　暫留 %d 件",right,COUNT-right-hold,hold));
-    button(558,611,228,53,"重新值班",REPLAY,0,PRIMARY);
-}
+#include "ending.inc"
+
 void draw(const Game *g,V layer,Screen *s,bool muted) {
     canvas=layer;
     if (g->page==INTRO) s->stage=group();
@@ -356,13 +355,14 @@ void draw(const Game *g,V layer,Screen *s,bool muted) {
         tabletop(g,false);
         window_guests(g,s);
         s->dialog=group();
-        dialogue("06 號　／　收到校時存根","校時那邊也留了一張。我原本要塞去交班簿，趁你還沒封箱，順手給你。");
+        dialogue("06 號　／　收到校時存根","我剛去對過鐘。這張存根本來要夾進交班簿，你先拿去看看。候車室那座鐘，走得有點慢。");
         button(506,595,332,56,"收進文件，繼續登記",BACK,0,PRIMARY);
         break;
     case INSPECT: inspect(g); break;
     case RECORDS: cards(g); break;
     case PAPERS: papers(g); break;
     case FORM: form(g); break;
+    case COMPARE: compare_claims(g); break;
     case CONFIRM: confirm(g); break;
     case RESULTS:
         results(g);
@@ -371,9 +371,9 @@ void draw(const Game *g,V layer,Screen *s,bool muted) {
             rect(0,0,1344,756,0xfff3d6da);
         }
         break;
-    case ENDING: ending(g,s); break;
-    case SUMMARY: summary(g); break;
+    case ENDING: case SUMMARY: case LIGHTS_OUT: finale(g,s); break;
     }
     canvas=layer;
+    if (g->page==LIGHTS_OUT) return;
     s->mute=object(button(1210,15,110,36,muted?"音效　關":"音效　開",MUTE,0,NORMAL));
 }

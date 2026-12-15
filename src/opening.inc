@@ -34,7 +34,7 @@ static void station(const Game *g) {
     V glass=make("ShaderMaterial");
     CALL(glass,"set_shader",shader);
     CALL(rain,"set_material",glass);
-    if (g->page!=INTRO && g->page!=DESK && g->page!=SLIP) return;
+    if (g->page!=INTRO && g->page!=DESK && g->page!=SLIP && g->page<ENDING) return;
     // Brass reading light and a bound ledger at the near corners.
     rect(43,628,68,12,0x191614ff);
     rect(51,624,52,6,LINE);
@@ -60,7 +60,7 @@ static void station(const Game *g) {
     for (int j=0;j<4;j++) rect(1209,578+26*j,20,5,LINE);
     rect(1234,586,65,31,0xe3c898ff);
     mid(1234,586,65,31,16,INK,"登記簿");
-    if (g->page==INTRO) return;
+    if (g->page==INTRO || g->page>=ENDING) return;
     rect(890,104,143,41,0x263b33f3);
     mid(890,104,143,41,19,MILK,"營 業 中");
 }
@@ -141,8 +141,8 @@ static void intro(const Game *g,Screen *s,V layer) {
     rect(-3,-10,7,7,0xf1c199ff);
     canvas=layer;
     const char *text[]={
-        "午夜前能核對的就交還。拿不準的寫清楚，裝這箱。\n明天不用來開門了。",
-        "21 到 23 有兩張號牌掛反了，只有這兩張互換。\n號碼照通報先後排，櫃檯標準鐘沒調過。"
+        "午夜前，核對清楚就還給人家。拿不準的，寫張便條，\n連同失物一起裝箱。明天，這扇窗就不開了。",
+        "21 到 23 號裡，有兩張牌掛反了。\n先把回條上的時間對準櫃檯的鐘，再照通報順序排。"
     };
     for (int j=0;j<2;j++) {
         canvas=layer;
@@ -167,7 +167,7 @@ static void intro(const Game *g,Screen *s,V layer) {
 }
 
 static void cinematic(const Game *g,Screen *s) {
-    double t=g->elapsed;
+    double t=intro_time(g->elapsed);
     double lit=g->skipped ? ramp(t,28.7,29.02) : ramp(t,2.35,2.62);
     opacity(s->dark,1-lit);
     opacity(s->lamp,lit*(1-ramp(t,g->skipped?29:2.62,g->skipped?29.4:3.6)));
@@ -212,21 +212,12 @@ static void cinematic(const Game *g,Screen *s) {
     opacity(s->caption[1],ramp(t,11,11.28)*(1-ramp(t,20.7,21)));
     opacity(s->station,lit*ramp(t,26.1,26.8)*(1-ramp(t,29.5,30)));
 }
+static void animate_finale(const Game *g,Screen *s);
 void animate(const Game *g,Screen *s) {
+    if (g->page>=ENDING) { animate_finale(g,s); return; }
     if (g->page==INTRO) { cinematic(g,s); return; }
     double t=s->time;
     if (s->flash) opacity(s->flash,1-ramp(t,0,.27));
-    if (g->page==ENDING) {
-        if (s->arriving) {
-            double u=ramp(t,0,1.35);
-            move(s->arriving,751-375*u,-34+5*fabs(sin(u*10)));
-            move(s->departing,183-162*u,-34);
-        } else if (s->departing) {
-            double u=ramp(t,0,1.35);
-            move(s->departing,183-580*u,-34+5*fabs(sin(u*10)));
-        }
-        return;
-    }
     if (!s->entering) return;
     double leave=ramp(t,0,.78),enter=ramp(t,s->previous?.46:0,1.39);
     if (s->departing)

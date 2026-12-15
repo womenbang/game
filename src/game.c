@@ -55,29 +55,128 @@ static void toggle(int *p, int v) { *p = *p == v ? 0 : v; }
 
 int missing_evidence(const Game *g) {
     // Match each "show" prompt to a view of that visitor's item or a receipt.
-    static const int needs[19]={0, 2,-3,1,0,1,2,1,1,1,1,3,2,-3,-4,1,-2,1,0};
+    static const int needs[19]={0, 2,-3,1,0,2,2,1,1,1,1,3,2,-3,-4,1,-2,1,0};
     int n=needs[g->guest];
     if (n<0) return (g->read & (1u<<(-n-1))) ? 0 : n;
     return (g->seen[visitors[g->guest].item] & (1u<<n)) ? 0 : n;
 }
 
+// Stretch only the clerk's explanation. The train, lamp and skip retain their timing.
+double intro_time(double elapsed) {
+    if (elapsed<4) return elapsed;
+    if (elapsed<34) return 4+(elapsed-4)/1.5;
+    return elapsed-10;
+}
+
+const char *const proof[COUNT]={
+    "傘扣旁的傘骨繞了兩圈白線，藍色握柄下露出一圈銀底。",
+    "相機在末班車第三節的座位縫裡找到。斷掉的黑色腕繩露出紅芯。",
+    "錄音機在候車室第三排找到。電池蓋內側刻著數字 5。",
+    "便當盒在月台長椅上找到。隔板下的恐龍貼紙少了一截尾巴。",
+    "鴨嘴下方有兩個小洞，鑰匙尾端有一側磨成了斜角。",
+    "短的那端用深藍線收邊，布標縫在長的那端內側。"
+};
+Totals totals(const Game *g) {
+    Totals n={0};
+    for (int i=0;i<COUNT;i++) {
+        if (!g->claim[i]) n.held++;
+        else if (matched(g,i)) n.returned++;
+        else n.rejected++;
+    }
+    return n;
+}
+const char *tape_caption(double t) {
+    if (t>=.28 && t<2.65) return "［舊錄音裡響起三聲鐘］";
+    if (t>=3.35 && t<6.05) return "車門開了，等人下完再上。";
+    if (t>=7.10 && t<8.05) return "［錄音裡傳來笑聲］";
+    return "";
+}
+static void scene(Game *g,Scene next) {
+    g->page=ENDING;
+    g->ending=next;
+    g->elapsed=0;
+}
+// Dialogue waits for the player. Only silent transitions and the tape advance by time.
+bool waiting_for_scene(const Game *g) {
+    if (g->page==LIGHTS_OUT) return true;
+    if (g->page==SUMMARY) return g->elapsed<3.3;
+    if (g->page!=ENDING) return false;
+    switch (g->ending) {
+    case HANDOFF: return g->elapsed<1.4;
+    case PERMISSION: case DIRECT: return g->elapsed<1.05;
+    case CHOICE: case TICKET: case TOGETHER: return g->elapsed<1.35;
+    case PLAYBACK: case PAIR_EXIT: case PLATFORM: case NOTE: case SHUTTER: return true;
+    default: return false;
+    }
+}
+bool advance_ending(Game *g,double dt) {
+    if (g->page<ENDING || dt<=0) return false;
+    g->elapsed+=dt;
+    if (g->page==LIGHTS_OUT) {
+        if (g->elapsed<3.4) return false;
+        *g=(Game){0};
+        return true;
+    }
+    if (g->page!=ENDING) return false;
+    switch (g->ending) {
+    case PLAYBACK:
+        if (g->elapsed<9.23) return false;
+        scene(g,MEMORY);
+        break;
+    case PAIR_EXIT: case PLATFORM: case NOTE: {
+        double duration=g->ending==PAIR_EXIT?2.1:g->ending==PLATFORM?2.9:5.5;
+        if (g->elapsed<duration) return false;
+        scene(g,SHUTTER);
+        g->page=SUMMARY;
+        g->detail=-1;
+        break;
+    }
+    default: return false;
+    }
+    return true;
+}
 bool advance_intro(Game *g, double delta) {
     if (g->page!=INTRO || delta<=0) return false;
     g->elapsed+=delta;
-    if (g->elapsed<30) return false;
+    if (g->elapsed<40) return false;
     g->arrived=1;
     meet(g,1);
     return true;
 }
 
 void play(Game *g, Action a, int v) {
+    if (g->page>=ENDING && a!=MUTE) {
+        if (waiting_for_scene(g)) return;
+        if (g->page==SUMMARY) {
+            if (a==DETAIL && v>=-1 && v<COUNT) g->detail=v;
+            if (a==REPLAY && g->detail<0) { g->page=LIGHTS_OUT; g->elapsed=0; }
+            return;
+        }
+        if (g->ending==CHOICE) {
+            if (a==LISTEN) scene(g,TOGETHER);
+            if (a==LEAVE) scene(g,DIRECT);
+        } else if (a==CONTINUE) {
+            switch (g->ending) {
+            case HANDOFF: scene(g,matched(g,RECORDER)?CHOICE:TICKET); break;
+            case TOGETHER: scene(g,PERMISSION); break;
+            case PERMISSION: scene(g,PLAYBACK); break;
+            case MEMORY: scene(g,PROMISE); break;
+            case PROMISE: scene(g,PAIR_EXIT); break;
+            case DIRECT: scene(g,ANSWER); break;
+            case ANSWER: scene(g,PLATFORM); break;
+            case TICKET: scene(g,NOTE); break;
+            default: break;
+            }
+        }
+        return;
+    }
     int i = g->item;
     switch (a) {
     case START: *g = (Game){.page=INTRO, .tag={0,21,22,23}}; break;
     case SKIP:
-        if (g->page==INTRO && g->elapsed<28.7) {
+        if (g->page==INTRO && g->elapsed<38.7) {
             g->skipped=true;
-            g->elapsed=28.7;
+            g->elapsed=38.7;
         }
         break;
     case MUTE: break; // Audio is local to the Godot instance.
@@ -94,9 +193,15 @@ void play(Game *g, Action a, int v) {
             g->asked[g->guest] |= 1u<<v;
         }
         break;
-    case BACK: g->page = g->page==CONFIRM ? FORM : DESK; break;
+    case BACK:
+        if (g->page==INSPECT && g->inspecting_comparison) g->page=COMPARE;
+        else g->page = (g->page==CONFIRM || g->page==COMPARE) ? FORM : DESK;
+        break;
     case OPEN:
-        if (v>=0 && v<COUNT) { g->item=v; g->view=0; g->page=INSPECT; }
+        if (v>=0 && v<COUNT) {
+            g->inspecting_comparison=g->page==COMPARE;
+            g->item=v; g->view=0; g->page=INSPECT;
+        }
         break;
     case LOOK:
         if (v>=0 && v<=3 && (!v || props[i].action[v-1])) {
@@ -123,17 +228,21 @@ void play(Game *g, Action a, int v) {
     case ATTACH: if (v>=0 && v<COUNT) toggle(&g->source[v],g->paper+1); break;
     case QUOTE: if (g->guest) toggle(&g->source[visitors[g->guest].item],-(g->guest*3+g->line)); break;
     case LEDGER: g->page=FORM; break;
+    case COMPARE_ITEM:
+        if (v>=0 && v<COUNT) { g->item=v; g->page=COMPARE; }
+        break;
     case ASSIGN:
-        if (v>=-COUNT && v<=g->arrived && (g->page==FORM || g->page==DESK)) {
-            if (v>0) g->claim[visitors[v].item]=v;
+        if (v>=-COUNT && v<=g->arrived && (g->page==FORM || g->page==DESK || g->page==COMPARE)) {
+            if (v>0 && (g->page!=COMPARE || visitors[v].item==i)) g->claim[visitors[v].item]=v;
             else if (v<0) g->claim[-v-1]=0;
         }
         break;
     case SWAP:
         if (v>=21 && v<=23 && g->tag[i]) {
-            for (int j=CAMERA;j<=LUNCHBOX;j++) {
-                if (g->tag[j]==v) { g->tag[j]=g->tag[i]; g->tag[i]=v; break; }
-            }
+            // Only one pair was swapped. Trying a different pair replaces the old guess.
+            for (int j=CAMERA;j<=LUNCHBOX;j++) g->tag[j]=20+j;
+            g->tag[v-20]=20+i;
+            g->tag[i]=v;
         }
         break;
     case CHECK: if (g->arrived==18 && g->page==FORM) g->page=CONFIRM; break;
@@ -141,16 +250,9 @@ void play(Game *g, Action a, int v) {
     case CONTINUE:
         if (g->page==RESULTS) {
             if (g->review<COUNT-1) g->review++;
-            else { g->page=ENDING; g->ending=matched(g,RECORDER) ? 0 : 8; }
-        } else if (g->page==ENDING && g->ending) {
-            if (g->ending==5 || g->ending==7 || g->ending==9) g->page=SUMMARY;
-            else g->ending++;
+            else scene(g,HANDOFF);
         }
         break;
-    case LISTEN: case LEAVE:
-        if (g->page==ENDING && !g->ending && matched(g,RECORDER))
-            g->ending = a==LISTEN ? 1 : 6;
-        break;
-    case REPLAY: *g=(Game){0}; break;
+    case LISTEN: case LEAVE: case REPLAY: case DETAIL: break;
     }
 }

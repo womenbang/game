@@ -36,6 +36,28 @@ static void room(Sound *s,double rain) {
     start(s,HALL,"ambience/waiting_room_loop",-7);
 }
 void audio_action(Sound *s,const Game *g,Action a) {
+    if (g->page>=ENDING && a!=MUTE && a!=REPLAY) {
+        if (g->page==SUMMARY) {
+            if (a==DETAIL) fx(s,"desk/ledger_page_turn");
+            else {
+                stop(s,HALL);
+                fx(s,"scene/closing_sign_flip");
+            }
+        } else switch (g->ending) {
+        case HANDOFF: fx(s,"desk/form_slide"); break;
+        case CHOICE: case TICKET: case PAIR_EXIT: case PLATFORM:
+            start(s,WALK,"scene/wet_footsteps_leave",-6); break;
+        case TOGETHER: start(s,WALK,"scene/wet_footsteps_approach",-8); break;
+        case PLAYBACK:
+            level(s,RAIN,-19);
+            start(s,TAPE,"story/archive_playback",0);
+            break;
+        case MEMORY: level(s,RAIN,-4); break;
+        case NOTE: fx(s,"desk/pencil_note"); break;
+        default: break;
+        }
+        return;
+    }
     static const char *const sounds[COUNT][4]={
         {NULL,"objects/umbrella_open","objects/umbrella_sleeve","objects/umbrella_sleeve"},
         {NULL,"desk/pencil_note","objects/camera_battery_door"},
@@ -50,6 +72,10 @@ void audio_action(Sound *s,const Game *g,Action a) {
         CALL(singleton("AudioServer"),"set_bus_mute",integer(0),boolean(s->muted));
         break;
     case REPLAY: case SKIP:
+        if (g->page==LIGHTS_OUT && a==REPLAY) {
+            fx(s,"scene/lamp_switch_off");
+            break;
+        }
         for (int j=0;j<CHANNELS;j++) stop(s,j);
         if (a==SKIP) {
             room(s,-5);
@@ -69,25 +95,11 @@ void audio_action(Sound *s,const Game *g,Action a) {
     case LOOK: fx(s,sounds[g->item][g->view]); break;
     case QUOTE: case ATTACH: case PIN: case ASSIGN: case SWAP: fx(s,"desk/pencil_note"); break;
     case CARDS: case LEDGER: case FILES: case READ: fx(s,"desk/ledger_page_turn"); break;
-    case SEAL: fx(s,"scene/transfer_box_slide"); break;
-    case LISTEN: start(s,WALK,"scene/wet_footsteps_approach",-8); break;
+    case SEAL: fx(s,"desk/form_slide"); break;
     case CONTINUE:
         if (g->page==RESULTS && review_item(g)==CAMERA && matched(g,CAMERA))
             fx(s,"objects/camera_shutter");
-        else if (g->page==ENDING && g->ending==3) {
-            level(s,RAIN,-19);
-            start(s,TAPE,"story/archive_playback",0);
-        } else if (g->page==ENDING && g->ending==9) {
-            start(s,WALK,"scene/wet_footsteps_leave",-8);
-            fx(s,"scene/station_close_bell");
-        }
-        else if (g->page==SUMMARY) {
-            stop(s,TAPE);
-            stop(s,HALL);
-            level(s,RAIN,-12);
-            fx(s,"scene/closing_sign_flip");
-            fx(s,"desk/ledger_close");
-        } else fx(s,"desk/form_slide");
+        else fx(s,"desk/form_slide");
         break;
     default: fx(s,"desk/form_slide"); break;
     }
@@ -96,6 +108,24 @@ void audio_action(Sound *s,const Game *g,Action a) {
 // Edge-trigger cues even on a slow frame. Skip seeks directly to the last card.
 void audio_tick(Sound *s,const Game *g,double before,double after) {
     #define CUE(t) (before<(t) && after>=(t))
+    if (g->page==LIGHTS_OUT) {
+        if (before<.7) level(s,RAIN,-4-80*after);
+        if (CUE(.7)) stop(s,RAIN);
+        return;
+    }
+    if (g->page==SUMMARY) {
+        if (CUE(.8)) fx(s,"desk/ledger_close");
+        if (CUE(2.1)) fx(s,"desk/form_slide");
+        return;
+    }
+    if (g->page==ENDING) {
+        if (g->ending==HANDOFF && CUE(.7) && totals(g).returned<COUNT)
+            fx(s,"scene/transfer_box_slide");
+        if (g->ending==NOTE && CUE(1.1)) start(s,WALK,"scene/wet_footsteps_leave",-7);
+        if (g->ending==NOTE && CUE(2.5)) fx(s,"scene/station_close_bell");
+        if (g->ending==PLAYBACK && CUE(8.73)) level(s,RAIN,-4);
+        return;
+    }
     if (g->page!=INTRO) {
         if (CUE(.53)) start(s,WALK,"scene/wet_footsteps_approach",-6);
         if (CUE(1.24)) fx(s,"scene/window_knock_double");

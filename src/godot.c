@@ -101,7 +101,7 @@ static void close_game(Counter *c,int code) {
     size_t mark=used;
     c->closing=.22;
     c->exit_code=code;
-    audio_action(&c->sound,&c->game,REPLAY);
+    audio_action(&c->sound,&(Game){0},REPLAY);
     release(mark);
 }
 
@@ -128,6 +128,7 @@ static void refresh(Counter *c, int previous, bool entering) {
     release(mark);
 }
 static bool in_motion(const Counter *c) {
+    if (c->game.page>=ENDING) return waiting_for_scene(&c->game);
     return (c->screen.entering || c->screen.departing || c->screen.arriving)
         && c->screen.time<1.4;
 }
@@ -160,7 +161,7 @@ static void pressed(void *user, const GDExtensionConstVariantPtr *args, GDExtens
 }
 void bind_button(V button, Action action, int value) {
 #ifdef SMOKE_TEST
-    if (step<sizeof path/sizeof *path && path[step].action==action && path[step].value==value)
+    if (step<length && path[step].action==action && path[step].value==value)
         target=object(button);
 #endif
     Click *click=malloc(sizeof *click);
@@ -208,10 +209,17 @@ static void frame(Counter *c) {
     Screen *s=&c->screen;
     if (g->page==INTRO) {
         double before=g->elapsed;
-        audio_tick(&c->sound,g,before,before+dt);
+        audio_tick(&c->sound,g,intro_time(before),intro_time(before+dt));
         if (advance_intro(g,dt)) {
             refresh(c,0,true);
         } else animate(g,s);
+    } else if (g->page>=ENDING) {
+        double before=g->elapsed;
+        audio_tick(&c->sound,g,before,before+dt);
+        if (advance_ending(g,dt)) {
+            audio_action(&c->sound,g,g->page==TITLE?REPLAY:CONTINUE);
+            refresh(c,0,false);
+        } else if (before<10) animate(g,s);
     } else if (s->time<3) {
         double before=s->time;
         s->time+=dt;
@@ -235,6 +243,9 @@ static void notified(void *instance, int32_t what, GDExtensionBool reversed) {
     if (!editor) {
         Counter *c=instance;
         audio_ready(&c->sound,node(c->root));
+#ifdef SMOKE_TEST
+        setup_path();
+#endif
         CALL(CALL(node(c->root),"get_tree"),"set_auto_accept_quit",boolean(false));
         refresh(c,0,false);
         CALL(pack(TYPE(OBJECT),&c->root),"set_process",boolean(true));
