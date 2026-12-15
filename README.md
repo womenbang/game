@@ -28,3 +28,5 @@
 - `src/godot.c` 負責 GDExtension 介面、節點生命週期和訊號。標準單精度版本適用。
 - `src/ui.c` 負責畫面、道具與互動。原始解析度為 1344 × 756。
 - `tests/test_game.c` 驗證登記、證據、改判、核對與尾聲。`tests/smoke.inc` 透過 Godot 按鈕訊號走完一局，測試結束後重新編譯一般版。
+
+完整驗收情境、測試範圍與失敗處理方式見 [`TESTS.md`](TESTS.md)。在 Windows 開發環境執行 `build.ps1 -Test` 會先跑規則測試，再以 Godot headless 模式跑按鈕訊號整合測試，最後建置並啟動一般版專案。
