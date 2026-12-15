@@ -39,6 +39,26 @@ static void setup_path(void) {
 #undef ADD_STEPS
 static size_t step;
 static void *target;
+static float dialog_alpha(void *panel) {
+    if (!panel) return 0;
+    // Catch a regression where only the text fades and the paper stays on the desk.
+    V paper=CALL(node(panel),"get_child",integer(0));
+    if (!variant_booleanize(CALL(paper,"is_class",string("TextureRect")))) return -1;
+    float rgba[4];
+    get_variant_to_type_constructor(TYPE(COLOR))(rgba,CALL(node(panel),"get_modulate"));
+    return rgba[3];
+}
+static void check_dialogue(Counter *c) {
+    Screen *s=&c->screen;
+    float old=dialog_alpha(s->outgoing_dialog),next=dialog_alpha(s->dialog);
+    double t=s->time;
+    if ((t<.3 && !(old>0 && old<1)) || (t>=.5 && s->outgoing_dialog)
+        || (t<1.1 && next>0) || (t>1.32 && t<1.48 && !(next>0 && next<1))
+        || (t>=DESK_READY && next<1)) {
+        fprintf(stderr,"midnight: unexpected dialogue opacity at %.2f (%.2f -> %.2f)\n",t,old,next);
+        close_game(c,1);
+    }
+}
 static void simulate(Counter *c) {
     if (c->game.page==SUMMARY && step<length && path[step].action==DETAIL) {
         Totals n=totals(&c->game);

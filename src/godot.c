@@ -112,25 +112,33 @@ static void close_game(Counter *c,int code) {
 static void refresh(Counter *c, int previous, bool entering) {
     size_t mark=used;
     active=c;
-    if (c->layer) {
-        V old=pack(TYPE(OBJECT),&c->layer);
-        CALL(old,"hide");
-        CALL(old,"queue_free");
-    }
+    V old=c->layer?node(c->layer):NULL;
+    void *spoken=c->screen.subtitle?NULL:c->screen.dialog;
     V layer=make("Control");
     c->layer=object(layer);
     CALL(layer,"set_size",vector(1344,756));
     CALL(pack(TYPE(OBJECT),&c->root),"add_child",layer);
     c->screen=(Screen){.previous=previous,.entering=entering};
     draw(&c->game,layer,&c->screen,c->sound.muted);
+    // Keep the actual last line (including any follow-up) while its speaker leaves.
+    Scene next=c->game.ending;
+    bool handover=c->game.page==ENDING && (!c->screen.dialog || c->screen.subtitle ||
+        next==CHOICE || next==TICKET || next==TOGETHER);
+    if (spoken && (entering || handover)) {
+        CALL(node(spoken),"reparent",layer,boolean(false));
+        c->screen.outgoing_dialog=spoken;
+    }
+    if (old) {
+        CALL(old,"hide");
+        CALL(old,"queue_free");
+    }
     animate(&c->game,&c->screen);
     active=NULL;
     release(mark);
 }
 static bool in_motion(const Counter *c) {
     if (c->game.page>=ENDING) return waiting_for_scene(&c->game);
-    return (c->screen.entering || c->screen.departing || c->screen.arriving)
-        && c->screen.time<1.4;
+    return c->screen.entering && c->screen.time<DESK_READY;
 }
 static void pressed(void *user, const GDExtensionConstVariantPtr *args, GDExtensionInt count,
                     GDExtensionVariantPtr ret, GDExtensionCallError *err) {
@@ -203,7 +211,8 @@ static void frame(Counter *c) {
         return;
     }
 #ifdef SMOKE_TEST
-    dt=0.5;
+    // Sample both sides of the first handover before skipping ahead in later scenes.
+    dt=c->screen.entering && c->game.guest==2 ? .1 : .5;
 #endif
     Game *g=&c->game;
     Screen *s=&c->screen;
@@ -225,6 +234,9 @@ static void frame(Counter *c) {
         s->time+=dt;
         if (s->entering) audio_tick(&c->sound,g,before,s->time);
         animate(g,s);
+#ifdef SMOKE_TEST
+        if (s->entering && g->guest==2) check_dialogue(c);
+#endif
     }
     release(mark);
 #ifdef SMOKE_TEST

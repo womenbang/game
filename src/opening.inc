@@ -14,6 +14,10 @@ static double ramp(double t,double a,double b) {
 static void opacity(void *p,double alpha) {
     CALL(node(p),"set_modulate",color(0xffffff00u|(unsigned)round(255*fmin(1,fmax(0,alpha)))));
 }
+static void reveal_dialog(void *dialog,double alpha) {
+    opacity(dialog,alpha);
+    move(dialog,0,8*(1-alpha));
+}
 static void window_clip(void) {
     canvas=control("Control",298,93,748,414);
     CALL(canvas,"set_clip_contents",boolean(true));
@@ -31,7 +35,6 @@ static void window_guests(const Game *g,Screen *s) {
     V visitor=image(fmt("visitors/visitor_%02d",g->guest),182,guest_y(g->guest),384,448);
     if (s->entering) s->arriving=object(visitor);
     canvas=base;
-    image("ui/dialogue_box",292,415,760,128);
 }
 static void station(const Game *g) {
     image("backgrounds/station_counter",0,0,1344,756);
@@ -203,15 +206,29 @@ static void cinematic(const Game *g,Screen *s) {
 }
 static void animate_finale(const Game *g,Screen *s);
 void animate(const Game *g,Screen *s) {
+    if (s->outgoing_dialog) {
+        double elapsed=g->page==ENDING?g->elapsed:s->time;
+        double fade=ramp(elapsed,0,g->page==ENDING?.27:.46);
+        reveal_dialog(s->outgoing_dialog,1-fade);
+        if (fade>=1) {
+            CALL(node(s->outgoing_dialog),"hide");
+            CALL(node(s->outgoing_dialog),"queue_free");
+            s->outgoing_dialog=NULL;
+        }
+    }
     if (g->page>=ENDING) { animate_finale(g,s); return; }
     if (g->page==INTRO) { cinematic(g,s); return; }
     double t=s->time;
     if (s->flash) opacity(s->flash,1-ramp(t,0,.27));
     if (!s->entering) return;
     double leave=ramp(t,0,.78),enter=ramp(t,s->previous?.46:0,1.39);
-    if (s->departing)
-        move(s->departing,182-585*leave,guest_y(s->previous)+6*fabs(sin(leave*10)));
-    move(s->arriving,182+585*(1-enter),guest_y(g->guest)+6*fabs(sin(enter*10)));
-    opacity(s->dialog,ramp(t,.83,1.38));
-    move(s->dialog,0,10*(1-ramp(t,.83,1.38)));
+    // Keep the base of each cropped portrait below the sill while the paper is absent.
+    if (s->departing) {
+        double y=guest_y(s->previous);
+        move(s->departing,182-585*leave,y+(-34-y)*ramp(t,0,.37)+5*fabs(sin(leave*10)));
+    }
+    double speak=ramp(t,1.20,DESK_READY);
+    double y=-34+(guest_y(g->guest)+34)*speak;
+    move(s->arriving,182+585*(1-enter),y+5*fabs(sin(enter*10))*(1-enter));
+    reveal_dialog(s->dialog,speak);
 }

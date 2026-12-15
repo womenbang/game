@@ -163,6 +163,10 @@ static void endings(void) {
                 assert(g.ending==PLAYBACK);
                 advance_ending(&g,.51);
                 assert(g.ending==MEMORY);
+                play(&g,CONTINUE,0);
+                assert(g.ending==MEMORY && waiting_for_scene(&g));
+                advance_ending(&g,.33);
+                assert(!waiting_for_scene(&g));
             } else if (!advance_ending(&g,6)) play(&g,CONTINUE,0);
         }
         assert(tape==(route==0));

@@ -21,11 +21,12 @@ V number(double n);
 V node(void *ptr);
 void *object(V v);
 
+#define DESK_READY 1.58
 // Animation handles belong to the current UI layer. Audio survives layer changes.
 typedef struct {
     void *clerk[3], *dark, *notice, *sign, *receipts[3], *sheet, *highlight;
     void *caption[2], *clock, *late, *badge, *station, *box, *stage, *lamp, *skip;
-    void *departing, *arriving, *dialog, *flash, *mute;
+    void *departing, *arriving, *dialog, *outgoing_dialog, *flash, *mute;
     void *left_guest, *right_guest, *recorder, *ticket, *note, *glint;
     void *front, *back, *book, *closed_book, *far_light, *near_light, *rows, *totals, *subtitle;
     void *written_note, *lamp_off;

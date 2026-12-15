@@ -103,6 +103,7 @@ bool waiting_for_scene(const Game *g) {
     if (g->page!=ENDING) return false;
     switch (g->ending) {
     case HANDOFF: return g->elapsed<1.4;
+    case MEMORY: return g->elapsed<.32;
     case PERMISSION: case DIRECT: return g->elapsed<1.05;
     case CHOICE: case TICKET: case TOGETHER: return g->elapsed<1.35;
     case PLAYBACK: case PAIR_EXIT: case PLATFORM: case NOTE: case SHUTTER: return true;

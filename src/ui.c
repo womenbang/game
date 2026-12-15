@@ -144,7 +144,10 @@ static void title(const Game *g) {
     button(547,389,250,59,"開 始 值 班",START,0,PRIMARY);
     mid(222,696,900,38,19,MILK,"末班車已經開走。午夜以前，還有十八個人在等。");
 }
-static void dialogue_text(int y,const char *speaker,const char *words) {
+static void *group(void);
+static void dialogue(Screen *s,int y,const char *speaker,const char *words) {
+    s->dialog=group();
+    image("ui/dialogue_box",292,y,760,128);
     rect(322,y+20,5,18,0x89432bff);
     left(338,y+10,680,36,20,0x78432bff,speaker);
     rect(322,y+47,698,1,0x82563468);
@@ -157,10 +160,9 @@ static void desk(const Game *g,Screen *s) {
     int i=v->item;
     plaque(g);
     tabletop(g,true);
-    window_guests(g,s);
     V base=canvas;
-    s->dialog=group();
-    dialogue_text(415,fmt("%02d 號　%s　／　%s",g->guest,v->name,props[i].name),v->answer[g->line]);
+    window_guests(g,s);
+    dialogue(s,415,fmt("%02d 號　%s　／　%s",g->guest,v->name,props[i].name),v->answer[g->line]);
     int need=missing_evidence(g);
     for (int k=0;k<3;k++) {
         if (k==2 && need) {
@@ -364,8 +366,7 @@ void draw(const Game *g,V layer,Screen *s,bool muted) {
         plaque(g);
         tabletop(g,false);
         window_guests(g,s);
-        s->dialog=group();
-        dialogue_text(415,"06 號　／　收到校時存根","我剛去對過鐘。這張存根本來要夾進交班簿，你先拿去看看。候車室那座鐘，走得有點慢。");
+        dialogue(s,415,"06 號　／　收到校時存根","我剛去對過鐘。這張存根本來要夾進交班簿，你先拿去看看。候車室那座鐘，走得有點慢。");
         button(506,595,332,56,"收進文件，繼續登記",BACK,0,PRIMARY);
         break;
     case INSPECT: inspect(g); break;

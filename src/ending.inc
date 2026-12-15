@@ -179,9 +179,8 @@ static void finale(const Game *g,Screen *s) {
         default: break;
         }
         if (words) {
-            s->dialog=layer_in(base);
-            image("ui/dialogue_box",292,530,760,128);
-            dialogue_text(530,speaker,words);
+            canvas=base;
+            dialogue(s,530,speaker,words);
             if (e==CHOICE) {
                 button(387,677,280,52,"請兩位回到窗口",LISTEN,0,PRIMARY);
                 button(684,677,244,52,"照單交還",LEAVE,0,NORMAL);
@@ -238,18 +237,19 @@ static void animate_finale(const Game *g,Screen *s) {
             opacity(s->box,1-ramp(t,1,1.3));
         }
         move(s->sheet,544-289*slide+333*lift,363+87*slide-96*lift);
-        opacity(s->dialog,ramp(t,.7,1.4));
+        reveal_dialog(s->dialog,ramp(t,1,1.4));
     } else if (e==CHOICE || e==TICKET) {
         double u=ramp(t,.65,1.35);
         if (e==CHOICE) move(s->right_guest,752-384*u,-34);
         else move(s->left_guest,-385+494*u,-34);
-        opacity(s->dialog,u);
+        reveal_dialog(s->dialog,ramp(t,1.04,1.35));
     }
     if (e==TOGETHER) {
         double u=ramp(t,0,1.35);
         move(s->left_guest,-384+384*u,-34);
-        opacity(s->dialog,u);
+        reveal_dialog(s->dialog,ramp(t,1,1.35));
     }
+    if (e==MEMORY) reveal_dialog(s->dialog,ramp(t,0,.32));
     if (e>=TOGETHER && e<=DIRECT) {
         double take=e==PAIR_EXIT || e==DIRECT?ramp(t,0,.74):0;
         double put=e==TOGETHER?1-ramp(t,.33,1.22):0;
