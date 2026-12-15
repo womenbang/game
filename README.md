@@ -32,3 +32,10 @@
 - `src/audio.c` 依事件播放 HUAM 的場景、道具與故事音效。三個環境音軌設為循環，其餘單次播放。
 - `src/ending.inc` 依 [HUAM 結尾分鏡](https://github.com/womenbang/game/tree/74f80e8ad8470b977e20376f84f9772ed2b8e998) 和 [結尾像素素材包](https://github.com/womenbang/game/commit/0a3529217ecd5ad1fa70bce3848fac4c555f42d7) 實作交班、三種尾聲與結算。字幕依完整錄音的 8.73 秒時間軸顯示。
 - `tests/test_game.c` 驗證登記、證據、改判、核對與尾聲。`tests/smoke.inc` 透過 Godot 按鈕訊號分別走完一起聽、照單交還、退件與暫留四條測試路徑，測試結束後重新編譯一般版。
+
+完整驗收情境、測試範圍與失敗處理方式見 [測試計畫](TESTS.md)。
+
+## 劇本與原始素材
+
+- [一夜版劇本](午夜失物招領-一夜版劇本.md)、[開場分鏡](開場動畫.md)、[結算與結尾分鏡](午夜失物招領-結算與結尾動畫腳本.md)
+- [像素美術包](midnight_lost_and_found_assets.zip)、[音效包](midnight_lost_and_found_audio.zip)、[結尾素材包](midnight_lost_and_found_ending_assets.zip)
