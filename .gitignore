@@ -1,0 +1,6 @@
+/.godot/
+/build/
+/bin/*.dll
+/bin/*.pdb
+*.exe
+*.log
