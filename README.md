@@ -14,6 +14,10 @@
 
 換號時上一位由左側離開，新來客從右側走到窗口。等對話框淡入後即可操作。右上角可開關遊戲音效，字幕會保留。交班員台詞用字幕呈現，舊廣播有錄音。這版沒有背景音樂或存檔，關閉視窗即結束本局。
 
+## 下載 Windows 遊戲
+
+每次推送到 `ZJY` 或 `main` 並通過 GitHub Actions 後，都會產生 `MidnightLostAndFound-Windows` 下載檔。到 GitHub 專案的 **Actions**，打開最新的「期末整合驗證」執行紀錄，在 **Artifacts** 下載 ZIP，解壓縮後雙擊 `MidnightLostAndFound.exe`。請讓同資料夾中的 `.pck` 檔保留在旁邊；它包含遊戲內容與 C 語言擴充。
+
 ## 建置與測試
 
 需要 Windows x86-64、Godot 4.8 標準版與 MSYS2 UCRT64 GCC。先關閉使用本專案 DLL 的遊戲和編輯器。從專案根目錄執行以下 PowerShell 指令。

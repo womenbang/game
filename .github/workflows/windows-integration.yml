@@ -68,3 +68,43 @@ jobs:
           if ($LASTEXITCODE -or ($log -match 'ERROR:|midnight:')) {
               throw '一般版遊戲在 Godot 啟動時發生錯誤。'
           }
+
+      - name: 安裝 Godot 4.8 Windows 匯出範本
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $templateArchive = Join-Path $env:RUNNER_TEMP 'godot-4.8-templates.tpz'
+          $templateZip = Join-Path $env:RUNNER_TEMP 'godot-4.8-templates.zip'
+          $templateRoot = Join-Path $env:RUNNER_TEMP 'godot-4.8-templates'
+          $templateDir = Join-Path $env:APPDATA 'Godot\export_templates\4.8.stable'
+          Invoke-WebRequest -MaximumRetryCount 3 -Uri 'https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz' -OutFile $templateArchive
+          Move-Item -LiteralPath $templateArchive -Destination $templateZip
+          Expand-Archive -LiteralPath $templateZip -DestinationPath $templateRoot
+          $releaseTemplate = Get-ChildItem $templateRoot -Recurse -Filter 'windows_release_x86_64.exe' | Select-Object -First 1
+          if (!$releaseTemplate) { throw '匯出範本中找不到 Windows x86-64 release template。' }
+          New-Item -ItemType Directory -Force $templateDir | Out-Null
+          Copy-Item -Path (Join-Path $releaseTemplate.DirectoryName '*') -Destination $templateDir -Recurse -Force
+
+      - name: 匯出並啟動 Windows 遊戲
+        run: |
+          $env:Path = "$(Split-Path $env:MIDNIGHT_GCC);$env:Path"
+          $exportDir = Join-Path $PWD 'build\Windows'
+          New-Item -ItemType Directory -Force $exportDir | Out-Null
+          & $env:MIDNIGHT_GODOT --headless --path . --export-release 'Windows Desktop' (Join-Path $exportDir 'MidnightLostAndFound.exe')
+          if ($LASTEXITCODE) { throw 'Godot 匯出 Windows 遊戲失敗。' }
+          if (!(Test-Path (Join-Path $exportDir 'MidnightLostAndFound.exe')) -or !(Test-Path (Join-Path $exportDir 'MidnightLostAndFound.pck'))) {
+              throw '匯出結果缺少 EXE 或 PCK 遊戲資料。'
+          }
+          $env:APPDATA = "$PWD\build\export-appdata"
+          $env:LOCALAPPDATA = "$PWD\build\export-local"
+          $log = & (Join-Path $exportDir 'MidnightLostAndFound.exe') --headless --quit-after 3 2>&1
+          $log | Out-Host
+          if ($LASTEXITCODE -or ($log -match 'ERROR:|midnight:')) { throw '匯出的遊戲啟動失敗。' }
+          Compress-Archive -Path (Join-Path $exportDir '*') -DestinationPath (Join-Path $PWD 'build\MidnightLostAndFound-Windows.zip') -Force
+
+      - name: 上傳 Windows 遊戲下載檔
+        uses: actions/upload-artifact@v4
+        with:
+          name: MidnightLostAndFound-Windows
+          path: build/MidnightLostAndFound-Windows.zip
+          if-no-files-found: error
+          compression-level: 0
