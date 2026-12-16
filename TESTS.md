@@ -76,3 +76,7 @@
 - 指派給負責該內容或機關的人。
 
 修復合併後，將最新 `main` 整合到測試分支，重跑 `build.ps1 -Test` 和受影響的整合情境，並在 Issue 記錄結果。
+
+## 自動整合驗證
+
+`.github/workflows/windows-integration.yml` 會在推送到 `main` 或 `ZJY`、以及發往 `main` 的 Pull Request 上執行。工作流程固定 Godot 4.8 與 GCC 版本並驗證下載檔的 SHA-256，執行 `build.ps1 -Test`，再以 headless 模式確認一般版可啟動。`tests/smoke.inc` 會檢查完整流程中的頁面、來客號碼、時間、線索、認領、結案與重玩狀態；人工 UI 驗收仍依照本文件的 INT 項目進行。
