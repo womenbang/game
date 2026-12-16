@@ -16,7 +16,9 @@
 
 ## 下載 Windows 遊戲
 
-每次推送到 `ZJY` 或 `main` 並通過 GitHub Actions 後，都會產生 `MidnightLostAndFound-Windows` 下載檔。到 GitHub 專案的 **Actions**，打開最新的「期末整合驗證」執行紀錄，在 **Artifacts** 下載 ZIP，解壓縮後雙擊 `MidnightLostAndFound.exe`。請讓同資料夾中的 `.pck` 檔保留在旁邊；它包含遊戲內容與 C 語言擴充。
+**[⬇ 點此下載 Windows 免安裝版（v1.0.0）](https://github.com/womenbang/game/releases/tag/v1.0.0)**
+
+到 [Releases](https://github.com/womenbang/game/releases) 下載 `MidnightLostAndFound-Windows.zip`，解壓縮後雙擊 `MidnightLostAndFound.exe` 即可遊玩，**不需要安裝 Godot、不需要編譯**。請讓同資料夾中的 `.pck` 與 `.dll` 檔保留在旁邊；它們包含遊戲內容與 C 語言擴充。
 
 ## 建置與測試
 
