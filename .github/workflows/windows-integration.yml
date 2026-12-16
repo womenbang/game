@@ -94,8 +94,16 @@ jobs:
           if (!(Test-Path (Join-Path $exportDir 'MidnightLostAndFound.exe')) -or !(Test-Path (Join-Path $exportDir 'MidnightLostAndFound.pck'))) {
               throw '匯出結果缺少 EXE 或 PCK 遊戲資料。'
           }
+          $gccDir = Split-Path $env:MIDNIGHT_GCC
+          $objdump = Join-Path $gccDir 'objdump.exe'
+          $runtimeDlls = & $objdump -p (Join-Path $PWD 'bin\midnight.dll') | Select-String 'DLL Name:' | ForEach-Object { $_.Line -replace '.*DLL Name:\s*', '' }
+          foreach ($runtimeDll in $runtimeDlls) {
+              $runtimePath = Join-Path $gccDir $runtimeDll
+              if (Test-Path $runtimePath) { Copy-Item -LiteralPath $runtimePath -Destination $exportDir -Force }
+          }
           $env:APPDATA = "$PWD\build\export-appdata"
           $env:LOCALAPPDATA = "$PWD\build\export-local"
+          $env:Path = "$exportDir;$env:SystemRoot\System32;$env:SystemRoot"
           $log = & (Join-Path $exportDir 'MidnightLostAndFound.exe') --headless --quit-after 3 2>&1
           $log | Out-Host
           if ($LASTEXITCODE -or ($log -match 'ERROR:|midnight:')) { throw '匯出的遊戲啟動失敗。' }
