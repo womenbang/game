@@ -1,5 +1,7 @@
 # 午夜失物招領 ｜ 最後一次叫號
 
+**[▶ 直接在瀏覽器試玩](https://womenbang.github.io/game/)**（免下載、免登入）
+
 白沙站即將停駛。在午夜前問完十八位來客，查清六件失物的去向。劇本與美術來自 HuamHuam-Lin 的 [HUAM 分支](https://github.com/womenbang/game/tree/27dab01a07c8094b350b4246e03437cbeb7d008e)。
 
 ## Windows 試玩
