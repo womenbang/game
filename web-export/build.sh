@@ -48,12 +48,6 @@ for font in station_type lettering; do
 base_font = ExtResource("1")
 FONT
 done
-cat >> project.godot <<'SETTINGS'
-
-[gui]
-theme/custom_font="res://assets/web-serif-tc.ttf"
-SETTINGS
-
 python3 - <<'PY'
 from pathlib import Path
 c = Path('src/godot.c')
@@ -118,6 +112,12 @@ done
   exit 1
 }
 if grep -E 'ERROR:|SCRIPT ERROR:' "$build_dir/godot-import.log"; then exit 1; fi
+test -s assets/web-serif-tc.ttf.import
+cat >> project.godot <<'SETTINGS'
+
+[gui]
+theme/custom_font="res://assets/web-serif-tc.ttf"
+SETTINGS
 "$godot" --headless --export-release Web "$output/index.html" 2>&1 | tee "$build_dir/godot-export.log"
 if grep -E 'ERROR:|SCRIPT ERROR:' "$build_dir/godot-export.log"; then exit 1; fi
 test -s "$output/index.html"
