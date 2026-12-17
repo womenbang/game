@@ -1,0 +1,43 @@
+name: 匯出午夜失物招領網頁版
+
+on:
+  push:
+    branches:
+      - chore/export-midnight-web
+
+permissions: {}
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: 取出本次匯出版本
+        run: |
+          git init .
+          git fetch --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+
+      - name: 準備工具並匯出 Godot 網頁版
+        run: bash web-export/build.sh
+
+      - name: 用 Chromium 測試正式版及四條結局
+        run: |
+          npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps chromium
+          PLAYWRIGHT_ROOT="$RUNNER_TEMP/web-test/node_modules/playwright" node web-export/test.cjs
+
+      - name: 上傳網頁版
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: MidnightLostAndFound-Web
+          path: build/MidnightLostAndFound-Web.zip
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: 上傳瀏覽器畫面
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: MidnightLostAndFound-Web-Preview
+          path: build/browser-preview/*.png
+          if-no-files-found: ignore
